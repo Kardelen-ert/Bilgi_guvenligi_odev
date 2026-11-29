@@ -32,7 +32,7 @@ mesaj (satır) ──►├─ TCN ──────┤   (makalede var)  arac�
 
 ---
 
-## 2. ⚠️ Altın kurallar (herkes okusun)
+## 2.ÖNEMLİİİ
 
 Bu kurallardan biri çiğnenirse sonuçlar geçersiz olur ve hoca bunu kontrol edecek.
 
@@ -51,7 +51,7 @@ Bu kurallardan biri çiğnenirse sonuçlar geçersiz olur ve hoca bunu kontrol e
 
 Python **3.10 veya üstü** gerekli. Kontrol: Mac'te `python3 --version`, Windows'ta `py --version`.
 
-### 🍎 Mac / Linux (Terminal)
+### Mac / Linux (Terminal)
 
 ```bash
 git clone <repo-url>
@@ -63,7 +63,7 @@ python -m pip install -r requirements.txt
 python -m eval.metrics             # test: metrikler ekrana basılmalı
 ```
 
-### 🪟 Windows (PowerShell)
+### Windows (PowerShell)
 
 1. Python yoksa https://www.python.org/downloads/ adresinden kur. Kurulumun ilk ekranında **"Add python.exe to PATH" kutusunu işaretle.**
 2. Git yoksa https://git-scm.com/download/win adresinden kur.
@@ -141,7 +141,7 @@ inspect_data.py, make_splits.py
 
 ## 6. Görev dağılımı
 
-### 👤 Kişi A: Veri ve değerlendirme (Kardelen)
+### 👤 Kişi A: Veri ve değerlendirme 
 
 **Sorumlu olduğu yerler:** `data/`, `splits/`, `eval/`, `results/` tabloları, bildirinin *Experimental Setup* bölümü
 
@@ -197,7 +197,6 @@ Bildiriye girecek TabLLM cümlesi: *"Each row is serialized as 'The ⟨column⟩
 | Gün | Görev |
 |---|---|
 | G1 | Bu README'deki kuralları ve `configs/columns.yaml`'ı onayla, **dondur** |
-| Her gün | 15 dakikalık toplantı: ne bitti, ne takıldı, yarın ne var |
 | G6 | Bildiriyi birleştir, 4 sayfaya sığdır, her bölümü yazarı dışındaki iki kişi okusun |
 | G7 | Son kontrol listesi (aşağıda), README ve kodu temiz ortamda baştan çalıştır, teslim |
 
