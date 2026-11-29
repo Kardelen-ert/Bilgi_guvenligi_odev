@@ -1,0 +1,10 @@
+# Ortak ortam - herkes aynı sürümleri kullanır (Python 3.10+)
+numpy
+pandas
+pyarrow
+scikit-learn
+torch
+transformers
+umap-learn
+isotree
+tqdm
