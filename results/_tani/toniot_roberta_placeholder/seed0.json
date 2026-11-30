@@ -1,0 +1,52 @@
+{
+  "dataset": "toniot",
+  "experiment": "custom-roberta",
+  "branches": [
+    "roberta"
+  ],
+  "seed": 0,
+  "n": {
+    "train": 47368,
+    "val": 5264,
+    "test": 13158
+  },
+  "dim": 768,
+  "fusion": "PLACEHOLDER (run_experiments içi z-score + concat)",
+  "pipeline": "PLACEHOLDER (sklearn IsolationForest)",
+  "placeholder": true,
+  "threshold_paper": 0.5539884201534673,
+  "threshold_val_f1": 0.42724792089241126,
+  "fit_seconds": 0.4629316659993492,
+  "test_paper_threshold": {
+    "accuracy": 74.01580787353701,
+    "precision": 26.737967914438503,
+    "recall": 4.749841671944269,
+    "f1": 8.066684592632429,
+    "macro_f1": 46.46817877903516,
+    "fpr": 4.11,
+    "tn": 9589,
+    "fp": 411,
+    "fn": 3008,
+    "tp": 150,
+    "auc": 55.4213204559848,
+    "inference_ms_per_sample": 0.006489369585052804
+  },
+  "test_val_threshold": {
+    "accuracy": 58.07873537011704,
+    "precision": 32.94270833333333,
+    "recall": 72.102596580114,
+    "f1": 45.22343594836147,
+    "macro_f1": 55.63523145442202,
+    "fpr": 46.35,
+    "tn": 5365,
+    "fp": 4635,
+    "fn": 881,
+    "tp": 2277,
+    "auc": 55.4213204559848,
+    "inference_ms_per_sample": 0.006489369585052804
+  },
+  "env": {
+    "python": "3.15.0",
+    "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O"
+  }
+}

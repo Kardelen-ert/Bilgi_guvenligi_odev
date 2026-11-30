@@ -121,6 +121,36 @@ inspect_data.py, make_splits.py
 
 ---
 
+### Kod arayüzü (run_experiments.py bunları çağırır)
+
+**C — `fusion.py`** (proje ana klasöründe):
+```python
+def fuse(blocks, split):
+    """
+    blocks: {"roberta": (E, row_ids), "tcn": (E, row_ids), ...}   E: (N, d) float32
+    split : {"train": row_ids, "val": row_ids, "test": row_ids}
+    return: {"train": X_tr, "val": X_va, "test": X_te}            # her kol z-score (train'de fit) + concat
+    """
+```
+
+**B — `pipeline/__init__.py`**:
+```python
+class ACIDSPipeline:
+    def __init__(self, seed): ...
+    def fit(self, X_train): ...        # UMAP -> VAE -> FEIF, hepsi yalnızca train'de; self.threshold = mu + 2*sigma
+    def score(self, X): ...            # anomali skoru, YÜKSEK = daha anormal
+    def predict(self, X): ...          # (score > self.threshold) -> 0/1
+```
+
+Bu ikisi yokken `run_experiments.py` yedek kullanır (z-score + sklearn IsolationForest) ve sonuca **PLACEHOLDER** yazar. PLACEHOLDER sonuçları bildiriye girmez.
+
+**Çalıştırma:**
+```bash
+python run_experiments.py --dataset veremi --exp M1 M2 M3 M4     # 5 tohum
+python run_experiments.py --dataset toniot --branches roberta     # tek kol, hızlı kontrol
+```
+Sonuçlar: `results/<veri>/<deney>/seed{k}.json` → `test_paper_threshold` (ana sonuç, makale eşiği) ve `test_val_threshold` (ek satır, val'de seçilen eşik).
+
 ## 5. Veri ve protokol (makaleden)
 
 | | VeReMi Extension | ToN-IoT |
