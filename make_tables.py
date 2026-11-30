@@ -1,28 +1,3 @@
-"""
-Sonuç tabloları (Kişi A) - results/ -> bildiriye girecek tablolar ve şekiller
-
-Okur  : results/<veri>/<deney>/seed{k}.json   (run_experiments.py çıktısı)
-Yazar : results/tables/
-          main_table.md     -> README / grup için okunur tablo
-          main_table.csv    -> ham sayılar (ort, std)
-          main_table.tex    -> Overleaf'e yapıştırılacak IEEE tablosu
-          confusion_<veri>.png -> deney başına karışıklık matrisi (5 tohumun toplamı)
-
-Tablo üç düzeylidir (ödevin istediği gibi):
-    (i)   Makale (Tablo 2, FEIF)        -> referans
-    (ii)  Bizim M1                       -> yeniden üretim
-    (iii) Bizim M2, M3, M4               -> TabLLM genişletmesi
-Her deney için iki satır: makaledeki eşik (ana sonuç) ve val'de seçilen eşik (ek satır).
-
-Kurallar:
-  - "placeholder": true olan sonuçlar ALINMAZ (yedek hat/füzyon ile üretilmiş).
-  - results/_tani/ ve "custom-..." deneyleri ALINMAZ.
-  - Eksik tohum varsa tabloda "(n=3)" gibi yazılır; 5 tohum beklenir.
-
-Kullanım:
-    python make_tables.py
-    python make_tables.py --include-placeholder     # sadece deneme için, bildiriye GİRMEZ
-"""
 import argparse
 import glob
 import json
@@ -43,7 +18,7 @@ METRICS = [("precision", "P"), ("recall", "R"), ("f1", "F1"), ("macro_f1", "Macr
 THRESHOLDS = [("test_paper_threshold", "makale eşiği (μ+2σ)", "paper thr."),
               ("test_val_threshold", "val eşiği", "val thr.")]
 
-# Makale Tablo 2 (FEIF) + FPR Tablo 7. Macro-F1 ve inference time makalede yok.
+
 PAPER = {
     "veremi": {"precision": 99.05, "recall": 98.92, "f1": 99.02, "auc": 99.11, "fpr": 2.0},
     "toniot": {"precision": 99.18, "recall": 99.04, "f1": 99.12, "auc": 99.25, "fpr": 2.0},
@@ -142,7 +117,6 @@ def write_csv(rows, path):
 
 
 def write_tex(rows, path):
-    """IEEE tek sütuna sığması için: P, R, F1, Macro-F1, FPR (AUC ve süre CSV'de)."""
     cols = [("precision", "P"), ("recall", "R"), ("f1", "F1"), ("macro_f1", "MF1"), ("fpr", "FPR")]
     thr_en = {t[1]: t[2] for t in THRESHOLDS}
     L = [r"\begin{table}[t]", r"\centering", r"\scriptsize", r"\setlength{\tabcolsep}{2.5pt}",

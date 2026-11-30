@@ -1,0 +1,3 @@
+dataset,level,exp,branches,threshold,n,precision_mean,precision_std,recall_mean,recall_std,f1_mean,f1_std,macro_f1_mean,macro_f1_std,fpr_mean,fpr_std,auc_mean,auc_std,inference_ms_per_sample_mean,inference_ms_per_sample_std
+veremi,Makale,A-CIDS (paper),"Tablo 2, FEIF",–,,99.050000,0.000000,98.920000,0.000000,99.020000,0.000000,,,2.000000,0.000000,99.110000,0.000000,,
+toniot,Makale,A-CIDS (paper),"Tablo 2, FEIF",–,,99.180000,0.000000,99.040000,0.000000,99.120000,0.000000,,,2.000000,0.000000,99.250000,0.000000,,

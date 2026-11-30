@@ -44,9 +44,7 @@ def load_labels(data_path, ids):
     return df.loc[ids, "label"].to_numpy().astype(int)
 
 
-# ---------------------------------------------------------------- füzyon
 def fuse_fallback(blocks, split):
-    """YEDEK füzyon: row_id ile hizala -> kol başına z-score (train'de fit) -> concat."""
     out = {k: [] for k in ("train", "val", "test")}
     for name, (E, rid) in blocks.items():
         pos = pd.Series(np.arange(len(rid)), index=rid)
@@ -69,10 +67,7 @@ def get_fuse():
         return fuse_fallback, "PLACEHOLDER (run_experiments içi z-score + concat)"
 
 
-# ---------------------------------------------------------------- hat
 class PipelineFallback:
-    """YEDEK hat: sklearn IsolationForest + makaledeki eşik θ = μ + 2σ (train skorları)."""
-
     def __init__(self, seed):
         from sklearn.ensemble import IsolationForest
         self.m = IsolationForest(n_estimators=100, random_state=seed, n_jobs=-1)
@@ -106,7 +101,6 @@ def best_val_threshold(scores, y):
     return float(qs[int(np.argmax(f1s))])
 
 
-# ---------------------------------------------------------------- tek koşu
 def run_one(a, ds, exp, branches, seed, fuse, fuse_name):
     split = load_split(a.splits, ds, seed)
     blocks = {b: load_branch(a.emb, ds, b, seed) for b in branches}
