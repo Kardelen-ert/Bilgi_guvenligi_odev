@@ -1,19 +1,3 @@
-"""
-ToN-IoT (Train_Test_Network) -> temiz tablo + sütun listesi
-
-Girdi : data/raw/train_test_network.csv
-Çıktı : data/processed/toniot.csv
-        configs/columns_toniot.yaml   (her sütunun türü; B ve C bunu okur)
-
-Kullanım:
-    python prepare_toniot.py data/raw/train_test_network.csv
-
-Ne yapar:
-- label -> 0/1, type -> attack_type (SADECE hata analizi için, ASLA özellik değil)
-- row_id = dosyadaki orijinal sıra (bu sürümde zaman damgası yok; sıra zaman yerine kullanılır)
-- '-' ve boş değerler: metinsel/kategorik sütunlarda "none", sayısal sütunlarda ortalama
-- Sütunları otomatik sınıflandırır: kimlik / etiket / sayısal / kategorik / metinsel
-"""
 import argparse
 import os
 import sys
@@ -24,10 +8,8 @@ import pandas as pd
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-# Modele ÖZELLİK olarak verilmeyecek sütunlar (sızıntı)
 ID_COLS = ["src_ip", "dst_ip", "src_port"]   # IP'ler etiketlemede kullanılmış; src_port geçici port
 LABEL_COLS = ["label", "attack_type"]
-# Serbest metin içeren sütunlar (RoBERTa için en anlamlı alanlar)
 TEXT_HINTS = ("dns_query", "ssl_subject", "ssl_issuer", "http_uri", "http_user_agent",
               "http_orig_mime_types", "http_resp_mime_types", "weird_name", "weird_addl")
 CATEGORICAL_FORCE = ["dst_port", "proto", "service", "conn_state"]

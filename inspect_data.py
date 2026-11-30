@@ -1,15 +1,3 @@
-"""
-1. GÜN - Veriyi tanı.
-
-Kullanım:
-    python inspect_data.py <dosya_veya_klasor> [--nrows 200000]
-
-Desteklenen: .csv, .parquet, .json / .jsonl (satır başına bir JSON),
-ya da içinde bu dosyalardan olan bir klasör (ilk 50 dosyayı okur).
-
-Çıktıyı bir txt'ye kaydet ve grupla / Claude ile paylaş:
-    python inspect_data.py veri.csv > inspect_veremi.txt
-"""
 import argparse
 import os
 import sys

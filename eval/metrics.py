@@ -1,17 +1,3 @@
-"""
-Ortak değerlendirme modülü - M1..M4 hepsi BUNU kullanır.
-
-Ödevin zorunlu metrikleri: Precision, Recall, F1, Macro-F1, FPR, inference time.
-Makaleyle karşılaştırma için: Accuracy, AUC.
-Pozitif sınıf = 1 = saldırı.
-
-Kullanım (B ve C'nin scriptlerinden):
-    from eval.metrics import evaluate, timed, aggregate
-    pred, ms = timed(lambda: model.predict(X_test), n=len(X_test))
-    res = evaluate(y_test, pred, scores=anomaly_scores, inference_ms=ms)
-    ...
-    aggregate([res_seed0, ..., res_seed4])   # ortalama ± std
-"""
 import time
 
 import numpy as np

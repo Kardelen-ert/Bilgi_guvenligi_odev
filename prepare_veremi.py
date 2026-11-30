@@ -23,14 +23,12 @@ def main():
     if not files:
         sys.exit("traceJSON-*.json bulunamadı. Klasör yolu doğru mu?")
 
-    # 1) Saldırgan araçlar: dosya adındaki A bayrağı
     attackers = set()
     for f in files:
         veh, _, att, _, _ = NAME.match(f).groups()
         if att != "0":
             attackers.add(int(veh))
 
-    # 2) Alınan mesajlar (type 3)
     rows = []
     for i, f in enumerate(files, 1):
         receiver = int(NAME.match(f).group(1))
@@ -50,11 +48,9 @@ def main():
             print(f"  {i}/{len(files)} dosya, {len(rows):,} mesaj")
 
     df = pd.DataFrame(rows)
-    # Zaman sırası: alıcı -> gönderen -> alış zamanı (TCN pencereleri bu sırayla kurulur)
     df = df.sort_values(["receiver", "sender", "rcvTime"], kind="mergesort").reset_index(drop=True)
     df.insert(0, "row_id", range(len(df)))
 
-    # Eksik değer kontrolü (makale: <%0,5, forward-fill / ortalama)
     na = df.isna().mean().max()
     if na > 0:
         df = df.groupby(["receiver", "sender"], group_keys=False).apply(lambda g: g.ffill())

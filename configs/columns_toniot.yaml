@@ -1,14 +1,13 @@
-# ToN-IoT (Train_Test_Network) sütun türleri - prepare_toniot.py üretti
 dataset: toniot
 row_id: row_id
 label: label
-time: null            # bu sürümde zaman damgası yok; row_id sırası kullanılır
-group_by: [src_ip]    # TCN penceresi için gruplama
+time: null            
+group_by: [src_ip]    
 id:
   - src_ip
   - dst_ip
   - src_port
-label_like:   # ASLA özellik değil
+label_like:   
   - attack_type
 numeric:
   - duration

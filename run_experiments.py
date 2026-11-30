@@ -1,28 +1,3 @@
-"""
-Deney scripti (Kişi A) - M1..M4'ü aynı bölmeler ve aynı hatla çalıştırır.
-
-    M1 = roberta + tcn            (makale)
-    M2 = roberta + tabllm
-    M3 = tcn + tabllm
-    M4 = roberta + tcn + tabllm   (önerilen)
-
-Kullanım (proje ana klasöründen):
-    python run_experiments.py --dataset veremi --exp M1               # 5 tohum
-    python run_experiments.py --dataset toniot --exp M4 --seeds 0
-    python run_experiments.py --dataset veremi --branches roberta     # tek kol, hızlı kontrol
-    python run_experiments.py --dataset veremi --exp M1 M2 M3 M4      # hepsi
-
-Akış (her tohum için):
-    1. splits/<ds>/seed{k}.json      -> train / val / test row_id'leri
-    2. emb/<ds>/...                   -> kolların embedding'leri (row_ids ile hizalı)
-    3. füzyon (C: fusion.py)          -> kol başına z-score (train'de fit) + concat
-    4. hat    (B: pipeline/)          -> UMAP -> VAE -> FEIF, yalnızca train'de fit
-    5. metrikler (eval/metrics.py)    -> test'te; ayrıca val'de seçilen eşikle EK satır
-    6. results/<ds>/<deney>/seed{k}.json
-
-B veya C'nin kodu henüz yoksa script YEDEK kullanır ve sonuca
-"PLACEHOLDER" yazar. Bu sonuçlar bildiriye GİRMEZ, yalnızca deneme içindir.
-"""
 import argparse
 import json
 import os
@@ -47,7 +22,6 @@ EXPERIMENTS = {
 SEEDS = [0, 1, 2, 3, 4]
 
 
-# ---------------------------------------------------------------- yükleme
 def load_split(splits_dir, ds, seed):
     with open(os.path.join(splits_dir, ds, f"seed{seed}.json"), encoding="utf-8") as f:
         s = json.load(f)
