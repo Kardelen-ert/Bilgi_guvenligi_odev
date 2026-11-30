@@ -1,0 +1,51 @@
+# VeReMi Extension (ConstPos_0709) sütun türleri
+# Kaynak: prepare_veremi.py çıktısı (data/processed/veremi.csv, 24 sütun)
+dataset: veremi
+row_id: row_id
+label: label
+time: rcvTime                  # TCN sıralaması: alıcı -> gönderen -> rcvTime
+group_by: [receiver, sender]   # TCN penceresi: bir alıcının bir göndericiden aldığı mesaj dizisi
+
+# Modele ÖZELLİK olarak VERİLMEZ (saldırgan araçlar sabit -> ezberleme/sızıntı)
+id:
+  - receiver
+  - sender
+  - senderPseudo
+  - messageID
+
+time_cols:
+  - rcvTime
+  - sendTime
+
+numeric:
+  - pos_x
+  - pos_y
+  - pos_noise_x
+  - pos_noise_y
+  - spd_x
+  - spd_y
+  - spd_noise_x
+  - spd_noise_y
+  - acl_x
+  - acl_y
+  - acl_noise_x
+  - acl_noise_y
+  - hed_x
+  - hed_y
+  - hed_noise_x
+  - hed_noise_y
+
+categorical: []
+text: []
+
+# Kollar
+# VeReMi'de serbest metin/kategorik alan yok. Makale RoBERTa'yı "metinsel loglar"
+# üzerinde çalıştırıyor; bu yüzden RoBERTa mesajı HAM LOG SATIRI olarak okur
+# (ör. "pos=[202.14, 558.48] spd=[0.0000, 0.0000] ..."). TabLLM ise aynı sayıları
+# doğal dil cümleleriyle okur ("The position x is 202.14."). Fark: girdi biçimi + model.
+# Bu karar README Bölüm 9'a yazılır.
+roberta_fields: [pos_x, pos_y, pos_noise_x, pos_noise_y, spd_x, spd_y, spd_noise_x, spd_noise_y,
+                 acl_x, acl_y, acl_noise_x, acl_noise_y, hed_x, hed_y, hed_noise_x, hed_noise_y]
+tabllm_fields: [pos_x, pos_y, pos_noise_x, pos_noise_y, spd_x, spd_y, spd_noise_x, spd_noise_y,
+                acl_x, acl_y, acl_noise_x, acl_noise_y, hed_x, hed_y, hed_noise_x, hed_noise_y]
+tcn_fields: [pos_x, pos_y, spd_x, spd_y, acl_x, acl_y, hed_x, hed_y]

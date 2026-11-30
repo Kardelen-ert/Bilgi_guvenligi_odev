@@ -1,0 +1,18 @@
+Dataset: veremi
+Tam veri   : n=1,169,673  saldırı oranı=0.2922
+Alt örnek  : n=  100,000  saldırı oranı=0.2922  (seed=42)
+seed0: train n=   72,000  saldırı oranı=0.2922
+       val   n=    8,000  saldırı oranı=0.2923
+       test  n=   20,000  saldırı oranı=0.2922
+seed1: train n=   72,000  saldırı oranı=0.2922
+       val   n=    8,000  saldırı oranı=0.2923
+       test  n=   20,000  saldırı oranı=0.2922
+seed2: train n=   72,000  saldırı oranı=0.2922
+       val   n=    8,000  saldırı oranı=0.2923
+       test  n=   20,000  saldırı oranı=0.2922
+seed3: train n=   72,000  saldırı oranı=0.2922
+       val   n=    8,000  saldırı oranı=0.2923
+       test  n=   20,000  saldırı oranı=0.2922
+seed4: train n=   72,000  saldırı oranı=0.2922
+       val   n=    8,000  saldırı oranı=0.2923
+       test  n=   20,000  saldırı oranı=0.2922

@@ -1,0 +1,136 @@
+# ToN-IoT (Train_Test_Network) sütun türleri - prepare_toniot.py üretti
+dataset: toniot
+row_id: row_id
+label: label
+time: null            # bu sürümde zaman damgası yok; row_id sırası kullanılır
+group_by: [src_ip]    # TCN penceresi için gruplama
+id:
+  - src_ip
+  - dst_ip
+  - src_port
+label_like:   # ASLA özellik değil
+  - attack_type
+numeric:
+  - duration
+  - src_bytes
+  - dst_bytes
+  - missed_bytes
+  - src_pkts
+  - src_ip_bytes
+  - dst_pkts
+  - dst_ip_bytes
+  - dns_qclass
+  - dns_qtype
+  - dns_rcode
+  - http_trans_depth
+  - http_version
+  - http_request_body_len
+  - http_response_body_len
+  - http_status_code
+  - weird_addl
+categorical:
+  - dst_port
+  - proto
+  - service
+  - conn_state
+  - dns_AA
+  - dns_RD
+  - dns_RA
+  - dns_rejected
+  - ssl_version
+  - ssl_cipher
+  - ssl_resumed
+  - ssl_established
+  - http_method
+  - weird_notice
+text:
+  - dns_query
+  - ssl_subject
+  - ssl_issuer
+  - http_uri
+  - http_user_agent
+  - http_orig_mime_types
+  - http_resp_mime_types
+  - weird_name
+# Kollar:
+roberta_fields:
+  - dst_port
+  - proto
+  - service
+  - conn_state
+  - dns_AA
+  - dns_RD
+  - dns_RA
+  - dns_rejected
+  - ssl_version
+  - ssl_cipher
+  - ssl_resumed
+  - ssl_established
+  - http_method
+  - weird_notice
+  - dns_query
+  - ssl_subject
+  - ssl_issuer
+  - http_uri
+  - http_user_agent
+  - http_orig_mime_types
+  - http_resp_mime_types
+  - weird_name
+tabllm_fields:
+  - duration
+  - src_bytes
+  - dst_bytes
+  - missed_bytes
+  - src_pkts
+  - src_ip_bytes
+  - dst_pkts
+  - dst_ip_bytes
+  - dns_qclass
+  - dns_qtype
+  - dns_rcode
+  - http_trans_depth
+  - http_version
+  - http_request_body_len
+  - http_response_body_len
+  - http_status_code
+  - weird_addl
+  - dst_port
+  - proto
+  - service
+  - conn_state
+  - dns_AA
+  - dns_RD
+  - dns_RA
+  - dns_rejected
+  - ssl_version
+  - ssl_cipher
+  - ssl_resumed
+  - ssl_established
+  - http_method
+  - weird_notice
+  - dns_query
+  - ssl_subject
+  - ssl_issuer
+  - http_uri
+  - http_user_agent
+  - http_orig_mime_types
+  - http_resp_mime_types
+  - weird_name
+tcn_fields:
+  - duration
+  - src_bytes
+  - dst_bytes
+  - missed_bytes
+  - src_pkts
+  - src_ip_bytes
+  - dst_pkts
+  - dst_ip_bytes
+  - dns_qclass
+  - dns_qtype
+  - dns_rcode
+  - http_trans_depth
+  - http_version
+  - http_request_body_len
+  - http_response_body_len
+  - http_status_code
+  - weird_addl

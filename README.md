@@ -32,14 +32,15 @@ mesaj (satır) ──►├─ TCN ──────┤   (makalede var)  arac�
 
 ---
 
-## 2.ÖNEMLİİİ
+## 2. ⚠️ Altın kurallar (herkes okusun)
 
 Bu kurallardan biri çiğnenirse sonuçlar geçersiz olur ve hoca bunu kontrol edecek.
 
 1. **Herkes aynı bölmeyi kullanır.** Train/val/test ayrımı yalnızca `splits/<dataset>/seed{0..4}.json` dosyalarından okunur. Kimse kendi `train_test_split`'ini yazmaz.
 2. **Her şey yalnızca train'de `fit` edilir.** Scaler, z-score, UMAP, VAE, FEIF ve TCN eğitimi buna dahil. Val ve test'e yalnızca `transform` / `predict` uygulanır.
 3. **Test kümesine dokunulmaz.** Hiperparametre, epoch ya da eşik seçimi **val** üzerinde yapılır. Test yalnızca en sonda, bir kez kullanılır.
-4. **Etiket hiçbir kola girmez.** `label` ve saldırı türü sütunları RoBERTa metnine, TabLLM cümlesine ya da TCN girdisine **asla** konmaz.
+4. **Etiket ve kimlik sütunları hiçbir kola girmez.** `label` ve `type` (saldırı türü) dışında **kimlik sütunları** da özellik değildir: VeReMi'de `sender`, `senderPseudo`, `messageID`, `receiver`; ToN-IoT'ta `src_ip`, `dst_ip`. Saldırgan araçlar ve IP'ler sabit olduğu için model bunları ezberler (sızıntı). Bu sütunlar yalnızca gruplama ve sıralama (TCN penceresi) için kullanılır.
+   Ayrıca: `label` ve saldırı türü sütunları RoBERTa metnine, TabLLM cümlesine ya da TCN girdisine **asla** konmaz.
 5. **TCN penceresi yalnızca geçmişe bakar.** Pencere aracın kendi *önceki* mesajlarından kurulur, gelecekteki mesajları görmez. Pencereler alt örneklemden **önce** tam veride kurulur, sonra `row_id` ile seçilir.
 6. **Satır hizası `row_id` ile sağlanır.** Her `.npy` dosyasının yanında aynı sırada bir `*_row_ids.npy` dosyası bulunur. Füzyondan önce `assert` ile kontrol edilir.
 7. **Her sayının bir config'i olur.** Tüm hiperparametreler ve tohumlar `configs/default.yaml` dosyasında tutulur, kodun içine sabit sayı gömülmez.
@@ -51,7 +52,7 @@ Bu kurallardan biri çiğnenirse sonuçlar geçersiz olur ve hoca bunu kontrol e
 
 Python **3.10 veya üstü** gerekli. Kontrol: Mac'te `python3 --version`, Windows'ta `py --version`.
 
-### Mac / Linux (Terminal)
+### 🍎 Mac / Linux (Terminal)
 
 ```bash
 git clone <repo-url>
@@ -63,7 +64,7 @@ python -m pip install -r requirements.txt
 python -m eval.metrics             # test: metrikler ekrana basılmalı
 ```
 
-### Windows (PowerShell)
+### 🪟 Windows (PowerShell)
 
 1. Python yoksa https://www.python.org/downloads/ adresinden kur. Kurulumun ilk ekranında **"Add python.exe to PATH" kutusunu işaretle.**
 2. Git yoksa https://git-scm.com/download/win adresinden kur.
@@ -141,7 +142,7 @@ inspect_data.py, make_splits.py
 
 ## 6. Görev dağılımı
 
-### 👤 Kişi A: Veri ve değerlendirme 
+### 👤 Kişi A: Veri ve değerlendirme (Kardelen)
 
 **Sorumlu olduğu yerler:** `data/`, `splits/`, `eval/`, `results/` tabloları, bildirinin *Experimental Setup* bölümü
 
@@ -197,6 +198,7 @@ Bildiriye girecek TabLLM cümlesi: *"Each row is serialized as 'The ⟨column⟩
 | Gün | Görev |
 |---|---|
 | G1 | Bu README'deki kuralları ve `configs/columns.yaml`'ı onayla, **dondur** |
+| Her gün | 15 dakikalık toplantı: ne bitti, ne takıldı, yarın ne var |
 | G6 | Bildiriyi birleştir, 4 sayfaya sığdır, her bölümü yazarı dışındaki iki kişi okusun |
 | G7 | Son kontrol listesi (aşağıda), README ve kodu temiz ortamda baştan çalıştır, teslim |
 
@@ -246,6 +248,9 @@ Makalenin açık bıraktığı noktalarda aşağıdaki şekilde ilerliyoruz. Öd
 | FEIF'in eğitim verisi | Yazmıyor | Train kümesinin tamamı (etiketsiz, denetimsiz) | Algoritma 3: "Training dataset D" |
 | FEIF eşiği | θ = μ_C + 2σ_C | Makaledeki eşik aynen; val'de seçilen eşik **ek satır** | Protokolü bozmadan farkı göstermek |
 | MPSP / 50 fog düğümü / gecikme | Var | Kapsam dışı; inference time ölçülür | Ödev özellik çıkarımı genişletmesini ve inference time'ı istiyor |
+| RoBERTa girdisi (VeReMi) | "Metinsel loglar" | Mesajın ham log satırı (`pos=[x, y] spd=[...] ...`) | VeReMi'de metin/kategorik alan yok; TabLLM aynı sayıları doğal dil cümlesiyle okur |
+| TCN zaman sırası (ToN-IoT) | Belirtilmemiş | `src_ip` bazında, dosyadaki satır sırası (`row_id`) | `train_test_network.csv`'de zaman damgası yok |
+| Sütun türleri | Belirtilmemiş | `configs/columns_veremi.yaml`, `configs/columns_toniot.yaml` | Her kolun hangi sütunu okuduğu buradan gelir |
 | Tohum değerleri | "5 farklı tohum", değerler yok | 0, 1, 2, 3, 4 | Config'te |
 
 ## 10. Sapmalar (makaleden farklı yaptıklarımız; bildiriye aynen girer)
@@ -258,6 +263,10 @@ Makalenin açık bıraktığı noktalarda aşağıdaki şekilde ilerliyoruz. Öd
 | FEIF uygulaması | Kendi kodu (depoda eksik) | `isotree` + ε kuralı | Yazarların kodu makaledeki algoritmayla uyuşmuyor |
 | Çerçeve | TensorFlow 2.11 | PyTorch | Yazarların deposu da PyTorch |
 | MPSP / 50 fog düğümü | Var | Yok | Ödev kapsamı özellik çıkarımı; gecikme yerine inference time |
+| VeReMi alt kümesi | `0709`, 3.146.076 mesaj, birden çok saldırı türü | `ConstPos_0709` (sabit konum saldırısı), 1.169.673 alınan mesaj, saldırı oranı 0,292 | İndirilen VeReMi paketinde 0709 için yalnızca bu dosya var; ~70:30 oranı makaleyle uyumlu |
+| VeReMi etiketi | Belirtilmemiş | Gönderen araç saldırgansa (dosya adında `A≠0`) 1 | VeReMi Extension'ın standart etiketleme yöntemi |
+| ToN-IoT alt kümesi | Belirtilmemiş (2,69M satır, 44 özellik) | `Train_Test_Network`: 211.043 satır, 39 özellik (kimlik ve etiket hariç) | Makale alt kümeyi yazmıyor |
+| ToN-IoT sınıf oranı | %76 normal / %24 saldırı | Dosyada tersi (%24 normal / %76 saldırı). Alt örneklem makaledeki orana göre kuruldu: 50.000 normalin tamamı + saldırı türlerinden orantılı 15.790 saldırı = 65.790 satır, %24 saldırı | Isolation forest anomalilerin azınlık olduğunu varsayar; makalenin oranına sadık kalmak için |
 | *(eklenecek)* | | | |
 
 ---

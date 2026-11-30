@@ -1,0 +1,20 @@
+Dataset: toniot
+Tam veri   : n=  211,043  saldırı oranı=0.7631
+Alt örnek  : n=   65,790  saldırı oranı=0.2400  (seed=42)
+Hedef saldırı oranı: 0.24 (makaledeki sınıf oranı)
+Saldırı türleri (alt örneklem): {'backdoor': 1961, 'ddos': 1961, 'dos': 1961, 'injection': 1961, 'password': 1961, 'ransomware': 1961, 'scanning': 1961, 'xss': 1961, 'mitm': 102}
+seed0: train n=   47,368  saldırı oranı=0.2400
+       val   n=    5,264  saldırı oranı=0.2399
+       test  n=   13,158  saldırı oranı=0.2400
+seed1: train n=   47,368  saldırı oranı=0.2400
+       val   n=    5,264  saldırı oranı=0.2399
+       test  n=   13,158  saldırı oranı=0.2400
+seed2: train n=   47,368  saldırı oranı=0.2400
+       val   n=    5,264  saldırı oranı=0.2399
+       test  n=   13,158  saldırı oranı=0.2400
+seed3: train n=   47,368  saldırı oranı=0.2400
+       val   n=    5,264  saldırı oranı=0.2399
+       test  n=   13,158  saldırı oranı=0.2400
+seed4: train n=   47,368  saldırı oranı=0.2400
+       val   n=    5,264  saldırı oranı=0.2399
+       test  n=   13,158  saldırı oranı=0.2400
