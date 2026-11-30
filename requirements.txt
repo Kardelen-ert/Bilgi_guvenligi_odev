@@ -8,3 +8,4 @@ transformers
 umap-learn
 isotree
 tqdm
+matplotlib
