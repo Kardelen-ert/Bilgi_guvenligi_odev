@@ -5,7 +5,7 @@ Bilgi Güvenliği dönem ödevi. Frimpong ve ark. (2025) makalesindeki **A-CIDS*
 > Referans: S. A. Frimpong, M. Han, W. Zheng, I. J. Chowdhury, "An adaptive collaborative intrusion detection system for vehicular fog computing networks," *Engineering Applications of Artificial Intelligence*, vol. 158, 111563, 2025. DOI: 10.1016/j.engappai.2025.111563
 > Yazarların kodu (eksik, sadece demo): https://github.com/hellosam23/Project-A-CIDS
 
-**Teslim:** 1 hafta (G1–G7). 4 sayfalık İngilizce IEEE bildirisi + bu repo.
+**Teslim:** 4 sayfalık İngilizce IEEE bildirisi (Word, OneDrive'daki ortak dosya) + bu repo.
 
 ---
 
@@ -113,7 +113,8 @@ fusion.py                 # kol normalizasyonu + birleştirme
 run_experiments.py        # --dataset --seed --branches roberta,tcn,tabllm
 eval/metrics.py           # ortak metrikler (herkes bunu kullanır)
 results/<dataset>/<M1..M4>/seed{k}.json
-configs/default.yaml
+configs/columns_veremi.yaml, columns_toniot.yaml   # sütun türleri ve kolların okuduğu alanlar
+configs/default.yaml      # hiperparametreler ve tohumlar (B ve C ekler)
 inspect_data.py, make_splits.py
 ```
 
@@ -172,94 +173,117 @@ Sonuçlar: `results/<veri>/<deney>/seed{k}.json` → `test_paper_threshold` (ana
 
 ## 6. Görev dağılımı
 
-### 👤 Kişi A: Veri ve değerlendirme (Kardelen)
+**Öncelik:** 🔴 KRİTİK = gecikirse herkes bekler / sonuçlar geçersiz olur · 🟠 ÖNEMLİ = zamanında bitmeli · 🟢 NORMAL = esnek
 
-**Sorumlu olduğu yerler:** `data/`, `splits/`, `eval/`, `results/` tabloları, bildirinin *Experimental Setup* bölümü
+### ⚖️ Dağılım özeti (herkese eşit yük)
 
-| Gün | Görev | Bitti sayılması için |
-|---|---|---|
-| G1 | Repo, `.gitignore`, `requirements.txt`, klasör yapısı; B ve C'yi ekle | Herkes clone edip `python -m eval.metrics` çalıştırabiliyor |
-| G1 | VeReMi `0709` ve ToN-IoT'u indir, `inspect_data.py` çalıştır | Satır sayıları makaleyle eşleşti (ya da fark not edildi) |
-| G1 | Temizleme: etiketi 0/1 yap, eksik değerleri doldur (forward-fill / ortalama), saldırı türü sütununu girdiden çıkar, `row_id` ekle | `data/processed/{veremi,toniot}.csv` |
-| G1 | **Alan listesi:** her sütunu *sayısal / kategorik / metinsel / zamansal / kimlik / etiket* olarak etiketle | `configs/columns.yaml`, B ve C ile paylaşıldı |
-| G1 | `make_splits.py` → **pushla ve gruba haber ver** | `splits/*/summary.txt` sınıf oranları tutarlı |
-| G2 | `eval/metrics.py` son hali: P, R, F1, Macro-F1, FPR, AUC, inference time, karışıklık matrisi | B ve C import edip kullanabiliyor |
-| G2 | `results/` → tablo üreten script (`make_tables.py`): M1–M4 × 2 veri kümesi, ort ± std | Örnek tabloyu sahte sonuçla üretiyor |
-| G3–G5 | *Experimental Setup* yazımı: veri, makalenin protokolü, bizim uyguladığımız, sapmalar, donanım ve yazılım sürümleri | Overleaf'te taslak |
-| G4 | B ile birlikte M1 sonuçlarını makaleyle karşılaştır, fark analizi | M1 tablosu + 3–4 madde neden |
-| G5–G6 | Son tablolar, karışıklık matrisleri, inference time | Bildiriye girecek tablo ve şekiller |
+| | Kol (embedding) | Altyapı | Deney | Bildiri |
+|---|---|---|---|---|
+| **A** | RoBERTa | Veri, bölme, metrik, deney scripti | Tablolar + M1 karşılaştırması | Experimental Setup + Results (tablolar) |
+| **B** | TCN | UMAP → VAE → FEIF hattı | M1 koşusu | Proposed Method + Conclusion + mimari şema |
+| **C** | TabLLM | Füzyon (kolları birleştirme) | M2, M3, M4 koşuları | Introduction + Related Work + Abstract |
 
-### 👤 Kişi B: Temel yöntem / M1
+### 🔗 İş sırası (kim kimi bekliyor?)
 
-**Sorumlu olduğu yerler:** `branches/roberta.py`, `branches/tcn.py`, `pipeline/`, bildirinin *Proposed Method* ve *Conclusion* bölümleri, mimari şema
-
-| Gün | Görev | Bitti sayılması için |
-|---|---|---|
-| G1 | Bölüm 9'daki "Makaleden yorumlarımız" kararlarını oku, gerekirse netleştir; makalede yazmayan her seçimi oraya ekle | Kararlar README'de |
-| G1 | Ortam, `roberta-base` indir, kol iskeletleri (boş fonksiyonlar, doğru imzalar) | `branches/*.py` import ediliyor |
-| G2 | **RoBERTa kolu:** A'nın metinsel/kategorik alanlarından metin → `roberta-base` → son katman **mean pooling** → 768-d | `emb/<ds>/roberta.npy` + `row_ids` |
-| G2 | **TCN kolu:** araç (`sender`) bazında zamana göre sırala → son *k* mesajlık pencere (yalnızca geçmiş) → TCN → 32-d. **Her tohumda yalnızca train'de** eğit | `emb/<ds>/seed{k}/tcn.npy` |
-| G3 | **Ortak hat:** UMAP (boyut config'te, ör. 64) → VAE (latent 32, Var(μ)+ort σ ile top-k) → FEIF. Hepsi yalnızca train'de fit | `pipeline/` tek fonksiyon: `fit(X_train)`, `predict(X)` |
-| G3 | **FEIF:** `isotree` extended isolation forest (100 ağaç, derinlik 10) + ε kuralı; eşik θ = μ + 2σ (train skorlarından) | Skor ve etiket döndürüyor |
-| G4 | **M1 koşusu:** 2 veri kümesi × 5 tohum | `results/<ds>/M1/seed{k}.json` |
-| G5–G6 | *Proposed Method* yazımı + mimari şema (M4) | Overleaf'te taslak |
-
-> Dikkat: Makaledeki eşik (μ + 2σ) verinin yalnızca ~%2–5'ini anomali olarak işaretler, ama veride saldırı oranı %24–30. Recall düşük çıkarsa bu beklenen bir durum. Makaledeki eşiği **aynen uygula**, val üzerinde seçilmiş bir eşikle sonucu **ek satır** olarak raporla.
-
-### 👤 Kişi C: TabLLM ve füzyon / M2–M4
-
-**Sorumlu olduğu yerler:** `branches/tabllm.py`, `fusion.py`, `run_experiments.py`, bildirinin *Introduction* ve *Related Work* bölümleri
-
-| Gün | Görev | Bitti sayılması için |
-|---|---|---|
-| G1 | Ortam, `google/flan-t5-base` indir, `tabllm.py` iskeleti | Import ediliyor |
-| G2 | **Serialization:** her satır → `"The <sütun> is <değer>."` cümleleri. **Etiket ve saldırı türü sütunları YOK.** Sütun adlarını okunur hale getir (`spd` → `speed`) | 5 örnek cümle gruba gösterildi |
-| G2 | **TabLLM embedding:** FLAN-T5-base **encoder**'ı, son katman, attention mask'li **mean pooling** → 768-d. Karar/üretim (decode) YOK | `emb/<ds>/tabllm.npy` + `row_ids` |
-| G3 | **`fusion.py`:** split'teki row_id'lerle satırları seç → kol başına z-score (**train'de fit**) → concat | `assert` ile hiza kontrolü |
-| G3 | **`run_experiments.py`:** `--dataset --seed --branches` → fusion → B'nin pipeline'ı → A'nın metrikleri → `results/` | M1'i de bu script çalıştırabiliyor |
-| G4–G5 | **M2, M3, M4:** 2 veri kümesi × 5 tohum | `results/<ds>/M{2,3,4}/seed{k}.json` |
-| G1–G3 | *Related Work*: A-CIDS, RoBERTa, TCN, TabLLM (girdi, çıktı, görev) | Overleaf'te taslak |
-| G6 | *Introduction* + *Abstract* (sonuçlar belli olunca) | Overleaf'te taslak |
-
-Bildiriye girecek TabLLM cümlesi: *"Each row is serialized as 'The ⟨column⟩ is ⟨value⟩.' and encoded with the FLAN-T5-base encoder; we use the attention-masked mean of the last-layer hidden states (768-d) as the TabLLM embedding."*
-
-### 👥 Ortak
-
-| Gün | Görev |
-|---|---|
-| G1 | Bu README'deki kuralları ve `configs/columns.yaml`'ı onayla, **dondur** |
-| Her gün | 15 dakikalık toplantı: ne bitti, ne takıldı, yarın ne var |
-| G6 | Bildiriyi birleştir, 4 sayfaya sığdır, her bölümü yazarı dışındaki iki kişi okusun |
-| G7 | Son kontrol listesi (aşağıda), README ve kodu temiz ortamda baştan çalıştır, teslim |
+1. A bölmeleri oluşturup GitHub'a pushlar ve gruba haber verir. Herkes kendi embedding koluna başlar.
+2. Kollar tamamlanınca: C birleştirmeyi (`fusion.py`), B ortak hattı (`pipeline/`), A deney scriptini (`run_experiments.py`) hazırlar.
+3. 🔴 B, M1 deneyini; 🔴 C, M2–M4 deneylerini çalıştırır. **En kritik nokta: M1.**
+4. Tüm sonuçlar çıkınca A tabloları ve karışıklık matrislerini üretir (`make_tables.py`).
+5. Bildiri birleştirilir, kontrol edilir ve teslim edilir.
 
 ---
 
-## 7. Takvim ve kontrol noktaları
+### 👤 Kişi A — Veri, RoBERTa kolu ve değerlendirme
 
-| Kontrol noktası | Ne zaman | Ne hazır olmalı |
+**Sorumluluk:** `data/`, `splits/`, `eval/`, `branches/roberta.py`, `run_experiments.py`, `make_tables.py`, `results/` tabloları
+
+| # | Öncelik | Görev | ✔ Tamamlanma kriteri | Durum |
+|---|---|---|---|---|
+| 1 | 🔴 | **Repo ve altyapı:** GitHub reposu, `.gitignore`, `requirements.txt`, klasör yapısı; B ve C'yi repoya ekle | Herkes clone edip `python -m eval.metrics` çalıştırabiliyor | ✅ |
+| 2 | 🔴 | **Veri indirme ve temizleme:** VeReMi `ConstPos_0709`, ToN-IoT `train_test_network.csv`. Etiket 0/1, eksik değerler, saldırı türü özelliklerden çıkarılır, `row_id` eklenir (`prepare_veremi.py`, `prepare_toniot.py`) | `data/processed/veremi.csv`, `data/processed/toniot.csv` | ✅ |
+| 3 | 🟠 | **Sütun sınıflandırması:** her sütun sayısal / kategorik / metinsel / zamansal / kimlik / etiket | `configs/columns_veremi.yaml`, `configs/columns_toniot.yaml`, B ve C'ye iletildi | ✅ |
+| 4 | 🔴 | **Veri bölmeleri:** `make_splits.py` çalıştır → pushla → gruba haber ver | `splits/*/summary.txt` sınıf oranları tutarlı | ✅ |
+| 5 | 🔴 | **RoBERTa kolu:** metinsel/kategorik alanlar `"<sütun>: <değer>"` (VeReMi: ham log satırı) → `roberta-base` → son katman mean pooling → 768 boyut | `emb/<veri>/roberta.npy` + `roberta_row_ids.npy` | ✅ |
+| 6 | 🟠 | **Deney scripti:** `run_experiments.py` (`--dataset`, `--seeds`, `--exp` / `--branches`) → embedding'leri yükle → C'nin füzyonu → B'nin hattı → metrikler → `results/` | Tek komutla M1–M4'ten herhangi biri çalışıyor | ✅ |
+| 7 | 🟢 | **Sonuç tabloları:** `make_tables.py` → M1–M4 × 2 veri kümesi, ort ± std, karışıklık matrisleri | Bildiride kullanılabilecek tablo ve şekiller | ✅ script hazır, gerçek sonuç bekleniyor |
+| 8 | 🟠 | **Bildiri:** *Experimental Setup* (veri setleri, makalenin protokolü, bizim protokolümüz, sapmalar, donanım/yazılım) + *Results* (sonuçlar, karşılaştırma tabloları, performans değerlendirmesi) | Ortak Word dosyasında taslak | 🟡 Setup ✅, Results bekleniyor |
+
+### 👤 Kişi B — TCN kolu, ortak hat ve M1
+
+**Sorumluluk:** `branches/tcn.py`, `pipeline/`, M1 sonuçları
+
+| # | Öncelik | Görev | ✔ Tamamlanma kriteri |
+|---|---|---|---|
+| 1 | 🟠 | **Ortam ve iskelet dosyaları:** ortamı kur, `branches/tcn.py` ve `pipeline/` oluştur, fonksiyonların giriş/çıkışlarını belirle (Bölüm 4 → "Kod arayüzü") | Dosyalar hatasız import ediliyor |
+| 2 | 🔴 | **TCN kolu:** alıcı + gönderici bazında zamana göre sırala (ToN-IoT: `src_ip` bazında `row_id` sırası) → son *k* mesaj, **yalnızca geçmiş** → TCN → 32 boyut. Her tohumda **yalnızca train'de** eğit. Pencereler alt örneklemden **önce** tam veride kurulur | `emb/<veri>/seed{k}/tcn.npy` + `tcn_row_ids.npy` |
+| 3 | 🔴 | **Ortak hat:** UMAP → 64 boyut → VAE (latent 32) → top-k özellik seçimi → FEIF. Bütün öğrenilebilir bileşenler **yalnızca train'de** fit | `pipeline/` içinde `ACIDSPipeline`: `fit(X_train)`, `score(X)`, `predict(X)` |
+| 4 | 🔴 | **FEIF:** `isotree` Extended Isolation Forest, 100 ağaç, derinlik 10, ε kuralı; eşik θ = μ + 2σ (train skorlarından) | Hem anomali skoru hem anomali etiketi dönüyor |
+| 5 | 🔴 | **M1 deneyleri:** 2 veri kümesi × 5 tohum = 10 koşu | `results/<veri>/M1/seed{k}.json` |
+| 6 | 🔴 | **M1 vs makale:** sonuçları makaleyle karşılaştır, farkların nedenlerini incele (A ile birlikte; kanıtlar `results/_tani/NOT.md`) | Results'a girecek 3–4 maddelik fark analizi |
+| 7 | 🟠 | **Bildiri:** *Proposed Method* (yöntem, TCN mimarisi, UMAP → VAE → FEIF), M4 mimari şeması, *Conclusion* (sonuçlar, katkılar, kısıtlar, gelecek çalışma) | Ortak Word dosyasında taslak |
+
+> ❗ **Anomali eşiği:** Makaledeki θ = μ + 2σ verinin yaklaşık %2–5'ini saldırı olarak işaretler, ama veride saldırı oranı %24–30. Recall'ün düşük çıkması beklenebilir.
+> - Makaledeki eşik **aynen** uygulanır.
+> - Val kümesinde seçilen eşikle elde edilen sonuç **ek satır** olarak raporlanır.
+> - Test verisi eşik seçiminde **kullanılmaz**.
+
+### 👤 Kişi C — TabLLM kolu, füzyon ve M2–M4
+
+**Sorumluluk:** `branches/tabllm.py`, `fusion.py`, M2–M4 sonuçları, README Bölüm 9
+
+| # | Öncelik | Görev | ✔ Tamamlanma kriteri |
+|---|---|---|---|
+| 1 | 🟠 | **Ortam ve model:** ortamı kur, `google/flan-t5-base` indir, `tabllm.py` iskeleti | Dosya hatasız import ediliyor |
+| 2 | 🔴 | **Serialization:** her satır → `"The <sütun> is <değer>."`. `label`, `type` ve kimlik sütunları **kullanılmaz**; sütun adları okunur hale getirilir (ör. `spd` → `speed`). Sütunlar: `configs/columns_*.yaml` → `tabllm_fields` | 5 örnek cümle gruba gösterildi |
+| 3 | 🔴 | **TabLLM embedding:** FLAN-T5-base **encoder**, son katman hidden state, attention mask'li mean pooling → 768 boyut. Cevap üretimi (decode) **yok** | `emb/<veri>/tabllm.npy` + `tabllm_row_ids.npy` |
+| 4 | 🔴 | **`fusion.py`:** split'teki `row_id`'lerle satırları seç → her kola ayrı z-score (scaler **yalnızca train'de** fit) → yan yana birleştir → `assert` ile satır hizası | `fuse(blocks, split)` hatasız ve doğru hizalamayla çalışıyor |
+| 5 | 🔴 | **M2, M3, M4 deneyleri:** 2 veri kümesi × 5 tohum × 3 deney = 30 koşu | `results/<veri>/M2|M3|M4/seed{k}.json` |
+| 6 | 🟠 | **TabLLM katkısı:** M4 vs M1, M4 vs M2, M4 vs M3 | Results'a girecek 3–4 maddelik değerlendirme |
+| 7 | 🟢 | **README Bölüm 9:** "Makaleden yorumlarımız" güncel tutulur; makalede açıkça belirtilmeyen her tercih buraya eklenir | Proje kararları README'de kayıtlı |
+| 8 | 🟠 | **Bildiri:** *Introduction* (problem, motivasyon, katkılar), *Related Work* (A-CIDS, RoBERTa, TCN, TabLLM), *Abstract* (problem, yöntem, deney yaklaşımı, temel sonuçlar) | Ortak Word dosyasında taslak |
+
+📌 **Bildiride kullanılacak TabLLM açıklaması:**
+*"Each row is serialized as 'The ⟨column⟩ is ⟨value⟩.' and encoded with the FLAN-T5-base encoder; we use the attention-masked mean of the last-layer hidden states (768-d) as the TabLLM embedding."*
+
+### 👥 Ortak görevler
+
+| # | Öncelik | Görev |
 |---|---|---|
-| 🔷 Bölmeler hazır | G1 sonu | `splits/` pushlandı |
-| 🔷 Kollar hazır | G2 sonu | 3 kolun embedding'leri en az bir veri kümesinde |
-| 🔷 **M1 hazır** | **G4 sonu** | M1, 5 tohum, 2 veri kümesi. **En kritik nokta bu.** |
-| 🔷 Tüm sonuçlar | G5 sonu | M1–M4 sonuçları `results/` içinde |
-| 🔷 Teslim | G7 | PDF + repo |
+| 1 | 🟠 | **Ortak kuralların onayı:** README'deki kurallar ve sütun listeleri herkes tarafından incelenip onaylanır; sonra sabit tutulur |
+| 2 | 🟢 | **Günlük kısa toplantı (15 dk):** ne tamamlandı, hangi sorun çıktı, sıradaki görev ne |
+| 3 | 🔴 | **Bildirinin birleştirilmesi:** bölümler birleştirilir, 4 sayfaya sığdırılır, her bölümü yazarı dışındaki 2 kişi okur, teknik tutarlılık ve kaynakça kontrol edilir |
+| 4 | 🔴 | **Son kontrol ve teslim:** kod temiz ortamda baştan çalıştırılır, bağımlılıklar, veri bölmeleri, embedding hizaları ve M1–M4 sonuç dosyaları kontrol edilir; bildiri son kez okunur; GitHub deposu ve teslim dosyaları düzenlenir |
+
+**Teslim öncesi tüm kontrollerin tamamlanması zorunludur.**
 
 ---
 
-## 8. Bildiri (IEEE, 4 sayfa, kaynakça dahil)
+## 7. Genel hedef
 
-| Bölüm | Yazar | Sayfa |
+RoBERTa, TCN ve TabLLM embedding yaklaşımlarını bir araya getirerek A-CIDS mimarisini oluşturmak; M1–M4 deneyleriyle her kolun ve füzyonun katkısını ölçmek ve elde edilen sonuçları bilimsel bildiri formatında sunmak.
+
+---
+
+## 8. Bildiri (IEEE konferans şablonu, Word, 4 sayfa, kaynakça dahil)
+
+Ortak dosya OneDrive'da. Herkes **kendi bölümünün altına** yazar; başkasının bölümüne değişiklik yerine **yorum** bırakılır. Dosya indirilip ayrı kopyada çalışılmaz.
+
+| Bölüm | Yazar | Yaklaşık sayfa |
 |---|---|---|
-| Title, Abstract, Keywords | C | 0,25 |
-| Introduction | C | 0,4 |
-| Related Work | C | 0,35 |
-| Proposed Method (+ mimari şema) | B | 0,8 |
-| Experimental Setup | A | 0,6 |
-| Results and Discussion | A + B | 1,0 |
-| Conclusion | B | 0,15 |
+| Title, Abstract, Index Terms | C | 0,25 |
+| I. Introduction | C | 0,4 |
+| II. Related Work | C | 0,35 |
+| III. Proposed Method (+ Fig. 1 mimari şema) | B | 0,8 |
+| IV. Experimental Setup | A | 0,6 |
+| V. Results and Discussion | A (tablolar) + B (M1 vs makale) + C (TabLLM katkısı) | 1,0 |
+| VI. Conclusion | B | 0,15 |
 | References | Hepsi | 0,45 |
 
-**Results tablosu üç düzeyli olmalı:** (i) makalenin raporladığı, (ii) bizim M1, (iii) bizim M2–M4.
+**Biçim:** Times New Roman. Gövde 10 pt, başlık 24 pt, Abstract/Index Terms 9 pt kalın, tablo ve kaynakça 8 pt. Şablonun stillerini kullanın (Body Text, Heading 1, Heading 2). Sığmazsa yazı küçültülmez, metin kısaltılır.
+
+**Sonuç tablosu üç düzeyli:** (i) makalenin raporladığı (Tablo 2), (ii) bizim M1, (iii) bizim M2–M4.
+
+**Kaynaklar:** IEEE biçimi, mümkünse DOI ile. Künyeler hafızadan yazılmaz, Google Scholar'dan doğrulanır. Numaralar metinde ilk geçiş sırasına göre verilir.
 
 ---
 
@@ -287,7 +311,7 @@ Makalenin açık bıraktığı noktalarda aşağıdaki şekilde ilerliyoruz. Öd
 
 | Konu | Makale | Biz | Neden |
 |---|---|---|---|
-| Veri boyutu | Tam veri | Stratified 100.000 satır / veri kümesi | 1 haftalık süre; makalenin Tablo 3'ü de 10k–100k ile çalışıyor |
+| Veri boyutu | Tam veri | VeReMi: stratified 100.000 satır; ToN-IoT: 65.790 satır (sınıf oranı düzeltmesiyle) | 1 haftalık süre; makalenin Tablo 3'ü de 10k–100k ile çalışıyor |
 | Doğrulama kümesi | Yok | Train'in %10'u | Ödev gereği; test'e dokunmamak için |
 | Veri birleştirme (Denk. 7) | İki küme concat | Her küme ayrı | Farklı örnekler satır bazında birleştirilemez |
 | FEIF uygulaması | Kendi kodu (depoda eksik) | `isotree` + ε kuralı | Yazarların kodu makaledeki algoritmayla uyuşmuyor |
