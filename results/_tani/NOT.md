@@ -12,3 +12,18 @@ Sonuçlar (seed 0, yalnız RoBERTa kolu):
 
 Yorum: Saldırı bilgisi embedding'lerde var, ancak denetimsiz yöntem bulmakta zorlanıyor.
 Bildiride en fazla Discussion bölümünde "doğrusal probe" tanı analizi olarak, açıkça belirtilerek kullanılabilir.
+
+---
+
+## M1 (RoBERTa + TCN, Gerçek UMAP -> VAE -> FEIF Hattı) Sonuçları ve Makale Fark Analizi (Kişi B)
+
+- **Kullanılan bileşenler:** Gerçek RoBERTa (768-d) + gerçek nedensel TCN (`k=10`, 32-d) + gerçek ortak hat (`UMAP(64) -> VAE(32, top_k=16) -> FEIF(100 ağaç, derinlik 10, eps=0.05)`). *(Not: `fusion.py` henüz C kişisi tarafından eklenmediği için 800-d birleştirme + train-only z-score yedeği kullanıldı.)*
+- **5 Tohum Ortalaması (`seed0..4`):**
+  - **ToN-IoT M1:** Makale eşiği ($\mu+2\sigma$) `F1 = 7.03`, `Recall = 3.95`, `FPR = 2.11` | Val eşiği `F1 = 46.97` | `AUC = 64.32` (Makale Tablo 2: `F1 = 99.12`, `AUC = 99.25`)
+  - **VeReMi M1:** Makale eşiği ($\mu+2\sigma$) `F1 = 14.40`, `Recall = 8.18`, `FPR = 2.19` | Val eşiği `F1 = 49.39` | `AUC = 63.95` (Makale Tablo 2: `F1 = 99.02`, `AUC = 99.11`)
+
+### Makaleyle Farkın 4 Teknik Nedeni (Bildiri Bulgular / Tartışma Bölümü İçin)
+1. **Eşik Seçimi ve Sınıf Oranı Uyumsuzluğu ($	heta = \mu + 2\sigma$):** Normal dağılımda $\mu + 2\sigma$ yalnızca üst ~%2.3 kuyruğu anomali işaretler. Bizim FPR değerlerimiz (%2.11 ve %2.19) makalenin Tablo 7'deki %2 FPR hedefini birebir tutturmaktadır; ancak alt örneklemlerde saldırı oranı %24–%29 olduğu için katı eşik Recall'u %4–%8'de tutmakta, `val` kümesinde F1-optimum eşiğe geçildiğinde F1 skoru ~%47–%49 bandına yükselmektedir.
+2. **Boyut Dengesizliği (768-d RoBERTa vs. 32-d TCN):** UMAP öncesi dondurulmuş 768 boyutlu `roberta-base` vektörü, 32 boyutlu TCN vektörüne göre 24 kat daha fazla sütun kapladığından Öklid komşuluk grafiğinde (`n_neighbors=15`) dondurulmuş metin temsilleri baskın kalmaktadır.
+3. **Denetimsiz İzolasyon Sınırı:** Kişi A'nın doğrusal probe bulgusuyla tutarlı olarak (lojistik regresyon AUC: VeReMi 78.45, ToN-IoT 98.59), saldırı sinyali temsillerde mevcuttur; ancak yüksek oranlı (%24–%29) saldırı kümeleri FEIF ağaçlarında "nadir aykırı değer" yerine yoğun alt kümeler oluşturduğu için denetimsiz izolasyon skoru ayrışması sınırlı kalmaktadır.
+4. **Veri Kapsamı Farkı:** Makaledeki 3.14M (VeReMi) ve 2.69M (ToN-IoT) tam sürümler yerine tek saldırı tipi (`ConstPos_0709`, 100k alt örneklem) ve zaman damgasız `Train_Test_Network` alt kümesinin kullanılması zamansal ayrışmayı kısıtlamaktadır.

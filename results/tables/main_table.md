@@ -15,10 +15,12 @@
 Notlar:
 - Makale satırında Macro-F1 ve inference time yok; FPR makalenin Tablo 7'sinden.
 - Ana sonuç: makale eşiği. Val eşiği satırı ek sonuçtur (eşik val'de seçildi, test kullanılmadı).
+- VeReMi M1: 5 PLACEHOLDER sonuç atlandı
 - VeReMi M1: sonuç yok
 - VeReMi M2: sonuç yok
 - VeReMi M3: sonuç yok
 - VeReMi M4: sonuç yok
+- ToN-IoT M1: 5 PLACEHOLDER sonuç atlandı
 - ToN-IoT M1: sonuç yok
 - ToN-IoT M2: sonuç yok
 - ToN-IoT M3: sonuç yok
