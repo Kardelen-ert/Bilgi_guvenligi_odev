@@ -306,6 +306,123 @@ Makalenin açık bıraktığı noktalarda aşağıdaki şekilde ilerliyoruz. Öd
 | TCN zaman sırası (ToN-IoT) | Belirtilmemiş | `src_ip` bazında, dosyadaki satır sırası (`row_id`) | `train_test_network.csv`'de zaman damgası yok |
 | Sütun türleri | Belirtilmemiş | `configs/columns_veremi.yaml`, `configs/columns_toniot.yaml` | Her kolun hangi sütunu okuduğu buradan gelir |
 | Tohum değerleri | "5 farklı tohum", değerler yok | 0, 1, 2, 3, 4 | Config'te |
+| **TabLLM yaklaşımı** (C) | (Makalede yok, bizim eklememiz) | TabLLM'den *esinlenen* temsil: TabLLM'in satır→cümle serileştirmesi alınır; TabLLM'in few-shot sınıflandırması (görev istemi, etiket sözcükleri, T0/T-Few ince ayarı) **uygulanmaz** | Hat denetimsiz; etiketsiz, dondurulmuş bir embedding gerekli |
+| TabLLM modeli (C) | — | `google/flan-t5-base`, HF revizyonu `7bcac572ce56db69c1ea7c8af255c5d7c9672fc2`; yalnızca **encoder** (`T5EncoderModel`), `eval()`, `inference_mode`, gradyan yok, decoder / `generate()` yok | Görev dağılımı; revizyon tekrar üretilebilirlik için `emb/<veri>/tabllm_meta.json`'a yazılır |
+| TabLLM cümle biçimi (C) | — | Her özellik için `"The <okunur sütun adı> is <değer>."`, cümleler tek boşlukla birleşir; sütun sırası `columns_*.yaml → tabllm_fields` sırası | Görev dağılımındaki biçim; deterministik |
+| TabLLM sütunları (C) | — | Yalnızca `tabllm_fields` (VeReMi 16, ToN-IoT 39). Ek güvenlik: `label`, `type`, `attack_type`, `row_id`, yaml'daki `id` / `label_like` ve PDF'teki kimlik sütunları ile kesişirse kod **hata verir**. ToN-IoT'ta `src_port` da (A'nın yaml'ında `id`) hariç. Zaman sütunları (`rcvTime`, `sendTime`) A'nın listesinde olmadığı için girmez | Kural 3–4 |
+| TabLLM sütun adları (C) | — | VeReMi: `pos/spd/acl/hed` → position / speed / acceleration / heading, `*_noise` → "... noise", `_x/_y` → "x/y" (ör. `spd_noise_y` → "speed noise y"). ToN-IoT: Zeek alan adları açılır (ör. `dst_port` → "destination port", `conn_state` → "connection state", `dns_RD` → "DNS recursion desired"). Anlamı bilinmeyen ad olursa **değiştirilmez** | Tam liste `branches/tabllm.py` |
+| TabLLM değer biçimi (C) | — | Değerler `data/processed/*.csv`'den **metin olarak** okunur, yuvarlama yapılmaz (ör. `202.14251065628477`, `2.8272856324838477e-06`). Yeni eksik-değer doldurma yok; beklenmeyen boş değer olursa hata verir. ToN-IoT'taki `none` ve A'nın ortalamayla doldurduğu değerler olduğu gibi kalır | Hassasiyet keyfî değiştirilmez. Not: RoBERTa VeReMi'de 4 ondalık kullanıyor; iki kolun girdi biçimi bu yüzden de farklı |
+| TabLLM token uzunluğu (C) | — | `max_len` = alt örneklemdeki en uzun satır (VeReMi 269 token; ToN-IoT 445 token); **kesilen satır: 0**. Uzunluk etiketsiz girdi istatistiğidir, test performansına bakılmadı. `max_len` altına inilirse kod hata verir (`--allow-truncation` olmadan) | Kesmenin sessizce özellik silmesini önlemek |
+| TabLLM pooling (C) | — | Son katman `last_hidden_state` üzerinde attention-mask'li ortalama (padding hariç) → 768-d, `float32` | Görev dağılımı |
+| TabLLM embedding saklama (C) | — | `emb/<veri>/tabllm.npy` + `tabllm_row_ids.npy` (int64, `subsample.json` sırası) + `tabllm_meta.json` (parmak izi, revizyon, token istatistikleri) + `tabllm_examples.txt`. Tohumdan bağımsız, **bir kez** üretilir (model dondurulmuş). Parmak izi model/revizyon/`max_len`/row_id/metin değişince değişir → eski cache kullanılmaz | README Bölüm 4 sözleşmesi |
+| TabLLM toplu işlem (C) | — | batch 32, uzunluğa göre sıralı batch'ler (çıktı orijinal sıraya döner), 8192 satırlık parçalar diske yazılır (kesilirse kaldığı yerden devam). RTX 3050 4 GB: VeReMi 32,8 dk, ToN-IoT ≈ 41 dk | — |
+| Füzyon (C) | Makalede normalizasyon ayrıntısı yok | `fusion.fuse`: split'teki `row_id` sırasına göre her kol **yeniden hizalanır** (dosya sırası varsayılmaz); eksik/tekrarlı row_id, satır-sayısı uyuşmazlığı, beklenmeyen genişlik (RoBERTa 768, TCN 32, TabLLM 768), NaN/Inf, split çakışması → **hata** (assert değil, `-O` altında da çalışır). Her kola ayrı `StandardScaler`, **yalnızca train**'de fit; val/test yalnızca transform. Sabit sıra: RoBERTa → TCN → TabLLM, `axis=1` birleştirme | Kural 1, 2, 5 |
+| Deney sürücüsü (C) | — | `run_tabllm_experiments.py`, A'nın `run_experiments.run_one`'ını **değiştirmeden** çağırır; geçerli sonuçları atlar, önce `_staging`'e yazıp doğrulayınca taşır, PLACEHOLDER füzyon/hat ile sonuç yazmayı reddeder, her koşuyu `results/_logs/c_runs.jsonl`'a kaydeder. M1'e dokunmaz | Yarım kalan koşu geçerli dosyayı bozmasın |
+| Val eşiği (C, A'nın kodu) | — | `run_experiments.best_val_threshold`: val skorlarının %1–99 kantillerinden F1'i en yüksek yapan eşik; yalnızca **ek satır** | Test eşik seçiminde kullanılmaz |
+
+### 9.1 TabLLM kolu, füzyon ve M2–M4: çalıştırma (Kişi C)
+
+Önkoşul: `data/processed/<veri>.csv`, `emb/<veri>/roberta*.npy` ve `emb/<veri>/seed{k}/tcn*.npy` yerinde olmalı (Drive), B'nin `pipeline/` klasörü import edilebilmeli (`b-m1` branch'i birleştirilmiş olmalı).
+
+```bash
+# 1) Testler (gerçek model indirmez; ~30 sn)
+python -m pytest tests -q
+
+# 2) 5 örnek cümle (model gerekmez) -> docs/tabllm_serialization_examples.md ile aynı çıktı
+python -m branches.tabllm --dataset veremi --examples-only
+
+# 3) TabLLM embedding'leri (veri kümesi başına bir kez; GPU varsa otomatik kullanılır)
+python -m branches.tabllm --dataset veremi --batch-size 32
+python -m branches.tabllm --dataset toniot --batch-size 32
+#    GPU belleği yetmezse: --batch-size 8   |   GPU yoksa: --device cpu (çok yavaş)
+#    Yarıda kesilirse aynı komut kaldığı parçadan devam eder. Ayar/veri değişmediyse "Cache is up to date" der.
+
+# 4) M2, M3, M4 (2 veri kümesi x 3 deney x 5 tohum = 30 koşu); tamamlananları atlar
+python run_tabllm_experiments.py
+python run_tabllm_experiments.py --dry-run                         # neyin koşacağını göster
+python run_tabllm_experiments.py --datasets toniot --exps M4 --seeds 0 1
+
+# 5) TabLLM katkısı (M4 vs M1 / M2 / M3, tohum eşleştirmeli) ve ana tablo
+python analyze_tabllm_contribution.py                                # M1'i results/<veri>/M1'den okur
+python analyze_tabllm_contribution.py --m1-dir results/_c_m1_rerun   # M1'i C'nin yeniden koşusundan okur
+python make_tables.py
+
+# 6) (İsteğe bağlı) M1'i gerçek fusion.py ile AYRI klasöre koş; results/<veri>/M1'e (B'nin dosyaları) dokunmaz
+python run_tabllm_experiments.py --exps M1 --out results/_c_m1_rerun
+
+# 7) (İsteğe bağlı) Tanı: denetimli doğrusal probe + merkezden uzaklık AUC'si. Tabloya GİRMEZ.
+python diagnose_branches.py                                          # -> results/_tani/branch_diagnostics_c.json
+```
+
+**Ortam (C'nin koşuları):** Windows 11, Python 3.13, torch 2.14.1+cu126, transformers 5.27.0, umap-learn 0.6.0, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.2, isotree 0.6.1.post10; NVIDIA RTX 3050 Laptop (4 GB), 8 GB RAM.
+
+**Windows notu:** `isotree`'nin hazır Windows paketi yok; `pip install isotree` için "Visual Studio Build Tools → C++ ile masaüstü geliştirme" iş yükü kurulu olmalı.
+
+**Bilinen kısıtlar (C):**
+- TabLLM kolu TabLLM'in sınıflandırma yöntemi değildir; yalnızca serileştirme + dondurulmuş encoder embedding'idir.
+- VeReMi cümleleri uzun ondalıklı sayılardan oluşur (satır başına ~244 token); dil modeli tokenizer'ı sayıları parçalara böler, sayısal büyüklük bilgisi dolaylı kodlanır.
+- A'nın `prepare_toniot.py` adımı sayısal eksikleri **tüm verinin** ortalamasıyla dolduruyor (val/test satırları dahil). Bu, füzyondan önceki veri hazırlama adımıdır ve üç kolu da aynı şekilde etkiler; C tarafında değiştirilmedi, burada not edildi.
+- B'nin TCN'i train etiketleriyle (BCE) eğitiliyor; RoBERTa ve TabLLM kolları etiketsizdir. Kollar arası karşılaştırmalar yorumlanırken bu fark dikkate alınmalı.
+- Füzyonda her boyut ayrı ayrı z-score'lanır; bu yüzden birleşik vektörde bir kolun ağırlığı boyut sayısıyla orantılıdır (M4'te TabLLM 768/1568, TCN 32/1568). Kol bazında yeniden ağırlıklandırma **yapılmadı**: görev tanımında yok ve sonucu iyileştirmek için protokol değiştirmek olurdu (bkz. 9.2).
+- Yanlış tohuma ait bir TCN dosyası **içerikten anlaşılamaz**: B'nin `tcn.npy` çıktısı tohum bilgisi taşımıyor ve beş tohumda da aynı `row_id` kümesini içeriyor. Koruma, A'nın `run_experiments.load_branch` işlevinin dosyayı tohumdan türetilen klasörden (`emb/<veri>/seed{k}/`) okumasıdır (`tests/test_integration.py::test_tcn_loader_is_seed_specific`). `fusion.fuse(blocks, split)` tohumu bilmediği için bu durumda ayrıca hata veremez; dosyalar elle taşınmamalı.
+- Katkı analizi A'nın JSON şemasındaki metrikleri kullanır (accuracy, precision, recall, F1, macro-F1, FPR, ROC-AUC, karışıklık matrisi). **PR-AUC** şemada olmadığı için raporlanmadı; eklemek A'nın `eval/metrics.py` dosyasını değiştirmeyi gerektirir.
+- JSON'lardaki `fit_seconds` dizüstü bilgisayarda ölçülen duvar saati süresidir ve o andaki yüke göre oynar (ör. ToN-IoT M3 seed2–4: 386–472 sn, diğer tohumlar ~300 sn). Metrikler ve `inference_ms_per_sample` (3 tekrarın en iyisi) bundan etkilenmez.
+
+### 9.2 Sonuç özeti: TabLLM'in katkısı (Kişi C)
+
+Kaynak: `results/<veri>/M{2,3,4}/seed{0..4}.json` (30 koşu; `fusion.py` + B'nin `pipeline/` hattı; `placeholder: false`). Ayrıntılı tablolar: [docs/tabllm_contribution.md](docs/tabllm_contribution.md) (`analyze_tabllm_contribution.py` üretir). Farklar **yüzde puanı (pp)** olarak, aynı tohumlar eşleştirilerek verilir.
+
+**M1 hakkında:** B'nin `b-m1` branch'indeki M1 dosyaları yedek füzyonla üretildiği için `placeholder: true` işaretli ve `make_tables.py` onları atlıyor. M4–M1 karşılaştırmasını aynı ortamda yapabilmek için M1, C tarafından `fusion.py` ile **ayrı** klasöre (`results/_c_m1_rerun/`) yeniden koşuldu; B'nin dosyalarına dokunulmadı. Aşağıdaki M1 satırı bu yeniden koşudur. B'nin kendi sayıları aynı düzeydedir (VeReMi F1 14,40 ± 1,19, AUC 63,96 ± 3,65; ToN-IoT F1 7,03 ± 4,10, AUC 64,32 ± 3,34) ve aynı sonuca götürür.
+
+Test kümesi, 5 tohum ortalama ± std, **makale eşiği (μ + 2σ)**:
+
+| Veri | Deney | F1 | Recall | Precision | FPR | AUC |
+|---|---|---|---|---|---|---|
+| VeReMi | M1 RoBERTa+TCN | 14,13 ± 0,62 | 8,10 ± 0,38 | 55,53 ± 3,01 | 2,69 ± 0,30 | 60,01 ± 3,48 |
+| VeReMi | M2 RoBERTa+TabLLM | 8,80 ± 0,74 | 5,05 ± 0,50 | 34,61 ± 3,38 | 3,99 ± 0,72 | 51,30 ± 0,50 |
+| VeReMi | M3 TCN+TabLLM | 11,82 ± 2,49 | 6,87 ± 1,48 | 42,71 ± 7,98 | 3,79 ± 0,58 | 55,46 ± 4,81 |
+| VeReMi | M4 RoBERTa+TCN+TabLLM | 12,68 ± 0,89 | 7,41 ± 0,69 | 44,89 ± 3,84 | 3,83 ± 0,95 | 54,93 ± 0,96 |
+| ToN-IoT | M1 RoBERTa+TCN | 6,52 ± 2,10 | 3,59 ± 1,22 | 36,28 ± 8,00 | 1,97 ± 0,37 | 62,32 ± 3,60 |
+| ToN-IoT | M2 RoBERTa+TabLLM | 0,80 ± 0,63 | 0,42 ± 0,34 | 8,66 ± 6,22 | 1,49 ± 0,50 | 42,17 ± 2,66 |
+| ToN-IoT | M3 TCN+TabLLM | 4,03 ± 2,09 | 2,41 ± 1,26 | 12,36 ± 5,97 | 5,31 ± 0,61 | 43,81 ± 5,01 |
+| ToN-IoT | M4 RoBERTa+TCN+TabLLM | 2,43 ± 2,18 | 1,41 ± 1,26 | 8,69 ± 8,04 | 4,86 ± 0,82 | 47,11 ± 2,60 |
+
+Eşleştirilmiş farklar (M4 eksi diğeri; parantez içi: M4'ün daha iyi olduğu tohum sayısı):
+
+| Karşılaştırma | Veri | ΔF1 (pp) | ΔAUC (pp) | ΔPrecision (pp) | ΔFPR (pp) |
+|---|---|---|---|---|---|
+| M4 − M1 (**TabLLM eklenir**) | VeReMi | −1,46 ± 1,11 (1/5) | −5,08 ± 4,23 (0/5) | −10,64 ± 2,99 (0/5) | +1,14 ± 0,87 (1/5) |
+| M4 − M1 (**TabLLM eklenir**) | ToN-IoT | −4,09 ± 3,71 (1/5) | −15,21 ± 4,71 (0/5) | −27,59 ± 12,23 (0/5) | +2,90 ± 0,69 (0/5) |
+| M4 − M2 (TCN eklenir) | VeReMi | +3,87 ± 1,28 (5/5) | +3,63 ± 1,13 (5/5) | +10,28 ± 6,30 (5/5) | −0,16 ± 1,43 (3/5) |
+| M4 − M2 (TCN eklenir) | ToN-IoT | +1,62 ± 2,45 (3/5) | +4,94 ± 3,49 (4/5) | +0,04 ± 10,46 (3/5) | +3,38 ± 0,41 (0/5) |
+| M4 − M3 (RoBERTa eklenir) | VeReMi | +0,86 ± 3,22 (3/5) | −0,53 ± 5,10 (3/5) | +2,17 ± 8,37 (4/5) | +0,04 ± 1,09 (3/5) |
+| M4 − M3 (RoBERTa eklenir) | ToN-IoT | −1,61 ± 1,55 (1/5) | +3,30 ± 4,29 (4/5) | −3,67 ± 6,34 (1/5) | −0,45 ± 1,00 (4/5) |
+
+**Yorum (yalnızca verinin gösterdiği kadar):**
+- **TabLLM kolu katkı sağlamadı.** TabLLM'i doğrudan ölçen tek karşılaştırma M4 − M1'dir (diğerlerinde değişen kol TCN ya da RoBERTa'dır). Bu karşılaştırmada AUC her iki veri kümesinde 5 tohumun 5'inde düştü; F1 ve precision düştü, FPR arttı.
+- **İşe yarayan sinyal TCN kolundan geliyor.** TCN'siz tek deney olan M2 en zayıf sonuçtur (VeReMi AUC 51,3 ≈ şans). TCN eklemek (M4 − M2) VeReMi'de 5/5 tohumda iyileştirdi. Not: TCN train etiketleriyle eğitilir; RoBERTa ve TabLLM etiketsizdir.
+- **ToN-IoT'ta TabLLM'li üç deneyin AUC'si 50'nin altında** (42,2 – 47,1): saldırı satırları normal satırlardan daha *düşük* anomali skoru alıyor.
+- **Val eşiği satırı TabLLM'li deneylerde tespit yeteneği göstermez.** Val'de F1'i en yüksek yapan eşik neredeyse her satırı saldırı işaretliyor (recall %92,8–98,6; FPR %81,6–97,7). F1 değerleri (VeReMi 45,1–46,8; ToN-IoT 41,1–43,2) "her satıra saldırı de" tabanına (VeReMi 45,23; ToN-IoT 38,71) yakın. Bu yüzden karşılaştırmada AUC ve makale eşiği satırı esas alınmalı.
+- **Makaledeki düzeye (F1 > %99) hiçbir yapılandırma yaklaşmıyor**; bu fark M1'de (yeniden üretim) de var, TabLLM'e özgü değil.
+
+**Tanı (tohum 0; denetimli / tabloya girmez; `results/_tani/branch_diagnostics_c.json`):**
+
+| Girdi | VeReMi probe AUC | VeReMi uzaklık AUC | ToN-IoT probe AUC | ToN-IoT uzaklık AUC |
+|---|---|---|---|---|
+| RoBERTa (768) | 85,02 | 49,95 | 99,84 | 38,35 |
+| TCN (32) | 99,48 | 85,49 | 98,29 | 88,99 |
+| TabLLM (768) | 77,84 | 49,62 | 99,98 | 33,20 |
+| M1 füzyonu (800) | 99,63 | 56,47 | 99,98 | 38,58 |
+| M4 füzyonu (1568) | 99,70 | 54,56 | 100,00 | 34,78 |
+
+- *Probe AUC*: füzyon çıktısı üzerinde train'de eğitilen lojistik regresyonun test AUC'si (**denetimli**; etiket kullanır). *Uzaklık AUC*: test satırının train merkezine uzaklığının (standartlaştırılmış uzayda L2 normu) saldırıyı ne kadar ayırdığı (etiketsiz skor).
+- TabLLM embedding'i saldırı bilgisini **taşıyor** (probe AUC 77,8 ve 99,98); yani `row_id` hizalaması ve embedding doğru, bilgi var. Sorun bilginin denetimsiz hat tarafından kullanılamaması.
+- TabLLM ve RoBERTa uzayında saldırılar merkezden uzak değil (VeReMi ≈ 50), ToN-IoT'ta ise merkeze normal satırlardan **daha yakın** (33–38). İzolasyon tabanlı bir dedektör "anomali = az ve farklı" varsayar; bu geometri o varsayıma ters ve ToN-IoT'taki 50 altı AUC ile tutarlı.
+- TCN'in 32 boyutu tek başına ayırt edici (uzaklık AUC 85–89), füzyonda 768'lik kollarla birleşince bu ölçü 54–57'ye (VeReMi) iniyor. **Olası açıklama (test edilmedi):** boyut başına z-score sonrası yüksek boyutlu kollar birleşik vektöre baskın geliyor; TabLLM eklemek TCN'in payını 32/800'den 32/1568'e düşürüyor. Bunu doğrulamak için kol bazında ağırlıklandırma deneyi gerekir; protokol değişikliği olacağı için yapılmadı, ekip kararına bırakıldı.
+
+**Maliyet:** TabLLM embedding çıkarımı tek seferlik; RTX 3050 (4 GB), batch 32: VeReMi 100.000 satır 32,8 dk (≈ 19,7 ms/satır), ToN-IoT 65.790 satır ≈ 41 dk (≈ 37 ms/satır). Hattın örnek başına çıkarım süresi (embedding hariç): VeReMi M1 0,51 ms → M4 1,18 ms; ToN-IoT M1 0,41 ms → M4 0,43 ms.
+
+**Tekrar üretilebilirlik:** VeReMi M2 seed4 aynı ortamda iki kez koşuldu; eşikler ve tüm metrikler bire bir aynı çıktı (yalnızca süre farklı). İlk koşu bilgisayar uykuya geçtiği için `fit_seconds` = 3657 sn ölçmüştü; depodaki dosya ikinci koşudur (512 sn).
 
 ## 10. Sapmalar (makaleden farklı yaptıklarımız; bildiriye aynen girer)
 

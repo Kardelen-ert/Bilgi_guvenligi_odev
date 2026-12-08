@@ -9,3 +9,5 @@ umap-learn
 isotree
 tqdm
 matplotlib
+pyyaml
+pytest

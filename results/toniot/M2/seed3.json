@@ -1,0 +1,53 @@
+{
+  "dataset": "toniot",
+  "experiment": "M2",
+  "branches": [
+    "roberta",
+    "tabllm"
+  ],
+  "seed": 3,
+  "n": {
+    "train": 47368,
+    "val": 5264,
+    "test": 13158
+  },
+  "dim": 1536,
+  "fusion": "fusion.py",
+  "pipeline": "pipeline/ (UMAP -> VAE -> FEIF)",
+  "placeholder": false,
+  "threshold_paper": 0.57438924908638,
+  "threshold_val_f1": 0.3510335385799408,
+  "fit_seconds": 319.15928660001373,
+  "test_paper_threshold": {
+    "accuracy": 74.63900288797689,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "macro_f1": 42.739022585839244,
+    "fpr": 1.79,
+    "tn": 9821,
+    "fp": 179,
+    "fn": 3158,
+    "tp": 0,
+    "auc": 39.39036573780874,
+    "inference_ms_per_sample": 0.4872771089835494
+  },
+  "test_val_threshold": {
+    "accuracy": 36.206110351117196,
+    "precision": 26.819550203647957,
+    "recall": 95.91513616212794,
+    "f1": 41.91807362302796,
+    "macro_f1": 35.583109636867995,
+    "fpr": 82.65,
+    "tn": 1735,
+    "fp": 8265,
+    "fn": 129,
+    "tp": 3029,
+    "auc": 39.39036573780874,
+    "inference_ms_per_sample": 0.4872771089835494
+  },
+  "env": {
+    "python": "3.13.5",
+    "platform": "Windows-11-10.0.26300-SP0"
+  }
+}
