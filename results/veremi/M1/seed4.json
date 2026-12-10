@@ -1,0 +1,53 @@
+{
+  "dataset": "veremi",
+  "experiment": "M1",
+  "branches": [
+    "roberta",
+    "tcn"
+  ],
+  "seed": 4,
+  "n": {
+    "train": 72000,
+    "val": 8000,
+    "test": 20000
+  },
+  "dim": 800,
+  "fusion": "PLACEHOLDER (run_experiments içi z-score + concat)",
+  "pipeline": "pipeline/ (UMAP -> VAE -> FEIF)",
+  "placeholder": true,
+  "threshold_paper": 0.563426211476326,
+  "threshold_val_f1": 0.4067182183265686,
+  "fit_seconds": 1100.0261338999262,
+  "test_paper_threshold": {
+    "accuracy": 71.585,
+    "precision": 59.80511571254568,
+    "recall": 8.401779603011637,
+    "f1": 14.733683420855215,
+    "macro_f1": 48.842767914117424,
+    "fpr": 2.331166996326646,
+    "tn": 13826,
+    "fp": 330,
+    "fn": 5353,
+    "tp": 491,
+    "auc": 66.7777492182059,
+    "inference_ms_per_sample": 0.4011006349988747
+  },
+  "test_val_threshold": {
+    "accuracy": 60.545,
+    "precision": 39.58905503000712,
+    "recall": 66.59822039698837,
+    "f1": 49.65869218500797,
+    "macro_f1": 58.609407757457745,
+    "fpr": 41.95394179146652,
+    "tn": 8217,
+    "fp": 5939,
+    "fn": 1952,
+    "tp": 3892,
+    "auc": 66.7777492182059,
+    "inference_ms_per_sample": 0.4011006349988747
+  },
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26200-SP0"
+  }
+}

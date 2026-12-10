@@ -210,17 +210,17 @@ Sonuçlar: `results/<veri>/<deney>/seed{k}.json` → `test_paper_threshold` (ana
 
 ### 👤 Kişi B — TCN kolu, ortak hat ve M1
 
-**Sorumluluk:** `branches/tcn.py`, `pipeline/`, M1 sonuçları
+**Sorumluluk:** `branches/tcn.py`, `pipeline/`, `configs/default.yaml`, M1 sonu?lar?
 
-| # | Öncelik | Görev | ✔ Tamamlanma kriteri |
-|---|---|---|---|
-| 1 | 🟠 | **Ortam ve iskelet dosyaları:** ortamı kur, `branches/tcn.py` ve `pipeline/` oluştur, fonksiyonların giriş/çıkışlarını belirle (Bölüm 4 → "Kod arayüzü") | Dosyalar hatasız import ediliyor |
-| 2 | 🔴 | **TCN kolu:** alıcı + gönderici bazında zamana göre sırala (ToN-IoT: `src_ip` bazında `row_id` sırası) → son *k* mesaj, **yalnızca geçmiş** → TCN → 32 boyut. Her tohumda **yalnızca train'de** eğit. Pencereler alt örneklemden **önce** tam veride kurulur | `emb/<veri>/seed{k}/tcn.npy` + `tcn_row_ids.npy` |
-| 3 | 🔴 | **Ortak hat:** UMAP → 64 boyut → VAE (latent 32) → top-k özellik seçimi → FEIF. Bütün öğrenilebilir bileşenler **yalnızca train'de** fit | `pipeline/` içinde `ACIDSPipeline`: `fit(X_train)`, `score(X)`, `predict(X)` |
-| 4 | 🔴 | **FEIF:** `isotree` Extended Isolation Forest, 100 ağaç, derinlik 10, ε kuralı; eşik θ = μ + 2σ (train skorlarından) | Hem anomali skoru hem anomali etiketi dönüyor |
-| 5 | 🔴 | **M1 deneyleri:** 2 veri kümesi × 5 tohum = 10 koşu | `results/<veri>/M1/seed{k}.json` |
-| 6 | 🔴 | **M1 vs makale:** sonuçları makaleyle karşılaştır, farkların nedenlerini incele (A ile birlikte; kanıtlar `results/_tani/NOT.md`) | Results'a girecek 3–4 maddelik fark analizi |
-| 7 | 🟠 | **Bildiri:** *Proposed Method* (yöntem, TCN mimarisi, UMAP → VAE → FEIF), M4 mimari şeması, *Conclusion* (sonuçlar, katkılar, kısıtlar, gelecek çalışma) | Ortak Word dosyasında taslak |
+| # | Öncelik | Görev | ✔ Tamamlanma kriteri | Durum |
+|---|---|---|---|---|
+| 1 | 🟠 | **Ortam ve iskelet dosyaları:** ortamı kur, `branches/tcn.py` ve `pipeline/` oluştur, fonksiyonların giriş/çıkışlarını belirle (Bölüm 4 → "Kod arayüzü") | Dosyalar hatasız import ediliyor | ? |
+| 2 | 🔴 | **TCN kolu:** alıcı + gönderici bazında zamana göre sırala (ToN-IoT: `src_ip` bazında `row_id` sırası) → son *k* mesaj, **yalnızca geçmiş** → TCN → 32 boyut. Her tohumda **yalnızca train'de** eğit. Pencereler alt örneklemden **önce** tam veride kurulur | `emb/<veri>/seed{k}/tcn.npy` + `tcn_row_ids.npy` | ? (5 tohum) |
+| 3 | 🔴 | **Ortak hat:** UMAP → 64 boyut → VAE (latent 32) → top-k özellik seçimi → FEIF. Bütün öğrenilebilir bileşenler **yalnızca train'de** fit | `pipeline/` içinde `ACIDSPipeline`: `fit(X_train)`, `score(X)`, `predict(X)` | ? |
+| 4 | 🔴 | **FEIF:** `isotree` Extended Isolation Forest, 100 ağaç, derinlik 10, ε kuralı; eşik θ = μ + 2σ (train skorlarından) | Hem anomali skoru hem anomali etiketi dönüyor | ? |
+| 5 | 🔴 | **M1 deneyleri:** 2 veri kümesi × 5 tohum = 10 koşu | `results/<veri>/M1/seed{k}.json` | ✅ (`fusion.py` sonrası 1 kez tekrar koşulacak) |
+| 6 | 🔴 | **M1 vs makale:** sonuçları makaleyle karşılaştır, farkların nedenlerini incele (A ile birlikte; kanıtlar `results/_tani/NOT.md`) | Results'a girecek 3–4 maddelik fark analizi | ? (`results/_tani/NOT.md`) |
+| 7 | 🟠 | **Bildiri:** *Proposed Method* (yöntem, TCN mimarisi, UMAP → VAE → FEIF), M4 mimari şeması, *Conclusion* (sonuçlar, katkılar, kısıtlar, gelecek çalışma) | Ortak Word dosyasında taslak | 🟡 Sıradaki adım |
 
 > ❗ **Anomali eşiği:** Makaledeki θ = μ + 2σ verinin yaklaşık %2–5'ini saldırı olarak işaretler, ama veride saldırı oranı %24–30. Recall'ün düşük çıkması beklenebilir.
 > - Makaledeki eşik **aynen** uygulanır.
@@ -321,6 +321,7 @@ Makalenin açık bıraktığı noktalarda aşağıdaki şekilde ilerliyoruz. Öd
 | VeReMi etiketi | Belirtilmemiş | Gönderen araç saldırgansa (dosya adında `A≠0`) 1 | VeReMi Extension'ın standart etiketleme yöntemi |
 | ToN-IoT alt kümesi | Belirtilmemiş (2,69M satır, 44 özellik) | `Train_Test_Network`: 211.043 satır, 39 özellik (kimlik ve etiket hariç) | Makale alt kümeyi yazmıyor |
 | ToN-IoT sınıf oranı | %76 normal / %24 saldırı | Dosyada tersi (%24 normal / %76 saldırı). Alt örneklem makaledeki orana göre kuruldu: 50.000 normalin tamamı + saldırı türlerinden orantılı 15.790 saldırı = 65.790 satır, %24 saldırı | Isolation forest anomalilerin azınlık olduğunu varsayar; makalenin oranına sadık kalmak için |
+| TCN mimarisi ve pencere boyutu | Belirtilmemiş | 3 katmanlı Dilated Causal TCN (dilation=1,2,4, k=10), sınıf ağırlıklı BCEWithLogitsLoss ile train üzerinde eğitilip 32-d son zaman adımı gömmesi alınır | Gelecek mesaj sızıntısını önlemek ve dengesiz sınıflarda zamansal örüntüyü yakalamak için |
 | *(eklenecek)* | | | |
 
 ---

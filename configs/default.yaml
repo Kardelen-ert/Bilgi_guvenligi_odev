@@ -1,0 +1,31 @@
+﻿seeds: [0, 1, 2, 3, 4]
+
+tcn:
+  window_size: 10
+  hidden_channels: 64
+  out_dim: 32
+  kernel_size: 3
+  dropout: 0.2
+  epochs: 15
+  batch_size: 256
+  lr: 0.001
+
+umap:
+  n_components: 64
+  n_neighbors: 15
+  min_dist: 0.1
+  metric: euclidean
+
+vae:
+  latent_dim: 32
+  hidden_dim: 128
+  top_k: 16
+  epochs: 50
+  batch_size: 128
+  lr: 0.001
+
+feif:
+  n_trees: 100
+  max_depth: 10
+  epsilon: 0.05
+  threshold_sigma: 2.0
