@@ -1,0 +1,211 @@
+{
+  "note": "probe_*: SUPERVISED logistic regression (train -> test). norm_auc: AUC of the distance from the train centroid (label-free score). Diagnostics only; not comparable with the unsupervised M1-M4 results.",
+  "rows": [
+    {
+      "set": "roberta",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "roberta"
+      ],
+      "dim": 768,
+      "probe_auc": 85.02071205588496,
+      "probe_f1": 64.51241729791927,
+      "norm_auc": 49.9519054472516,
+      "converged": true,
+      "seconds": 33.7
+    },
+    {
+      "set": "tcn",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "tcn"
+      ],
+      "dim": 32,
+      "probe_auc": 99.48097652074402,
+      "probe_f1": 95.24881003894417,
+      "norm_auc": 85.48656347893493,
+      "converged": true,
+      "seconds": 0.3
+    },
+    {
+      "set": "tabllm",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "tabllm"
+      ],
+      "dim": 768,
+      "probe_auc": 77.84439676672123,
+      "probe_f1": 50.38646333820764,
+      "norm_auc": 49.61698966865546,
+      "converged": true,
+      "seconds": 48.7
+    },
+    {
+      "set": "M1",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "roberta",
+        "tcn"
+      ],
+      "dim": 800,
+      "probe_auc": 99.63073658165906,
+      "probe_f1": 95.68802611235184,
+      "norm_auc": 56.46604804409805,
+      "converged": true,
+      "seconds": 20.2
+    },
+    {
+      "set": "M2",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "roberta",
+        "tabllm"
+      ],
+      "dim": 1536,
+      "probe_auc": 88.2567196627237,
+      "probe_f1": 69.59096798075144,
+      "norm_auc": 49.965582855089444,
+      "converged": true,
+      "seconds": 106.5
+    },
+    {
+      "set": "M3",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "tcn",
+        "tabllm"
+      ],
+      "dim": 800,
+      "probe_auc": 99.6280512646894,
+      "probe_f1": 95.78095402100912,
+      "norm_auc": 57.076870319945215,
+      "converged": true,
+      "seconds": 17.6
+    },
+    {
+      "set": "M4",
+      "dataset": "veremi",
+      "seed": 0,
+      "branches": [
+        "roberta",
+        "tcn",
+        "tabllm"
+      ],
+      "dim": 1568,
+      "probe_auc": 99.70383244473095,
+      "probe_f1": 96.32799794573312,
+      "norm_auc": 54.56002541060509,
+      "converged": true,
+      "seconds": 49.7
+    },
+    {
+      "set": "roberta",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "roberta"
+      ],
+      "dim": 768,
+      "probe_auc": 99.83732425585814,
+      "probe_f1": 98.69218500797449,
+      "norm_auc": 38.35082013932869,
+      "converged": true,
+      "seconds": 9.2
+    },
+    {
+      "set": "tcn",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "tcn"
+      ],
+      "dim": 32,
+      "probe_auc": 98.28856713109563,
+      "probe_f1": 91.29166026724006,
+      "norm_auc": 88.99082172260925,
+      "converged": true,
+      "seconds": 0.4
+    },
+    {
+      "set": "tabllm",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "tabllm"
+      ],
+      "dim": 768,
+      "probe_auc": 99.9753119062698,
+      "probe_f1": 99.38222715032474,
+      "norm_auc": 33.1967210259658,
+      "converged": true,
+      "seconds": 7.7
+    },
+    {
+      "set": "M1",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "roberta",
+        "tcn"
+      ],
+      "dim": 800,
+      "probe_auc": 99.98239075364155,
+      "probe_f1": 99.54048486769133,
+      "norm_auc": 38.577932235592144,
+      "converged": true,
+      "seconds": 7.2
+    },
+    {
+      "set": "M2",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "roberta",
+        "tabllm"
+      ],
+      "dim": 1536,
+      "probe_auc": 99.9852818239392,
+      "probe_f1": 99.39778129952457,
+      "norm_auc": 34.48788473717543,
+      "converged": true,
+      "seconds": 12.1
+    },
+    {
+      "set": "M3",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "tcn",
+        "tabllm"
+      ],
+      "dim": 800,
+      "probe_auc": 99.99769791006966,
+      "probe_f1": 99.68334388853705,
+      "norm_auc": 33.4229338188727,
+      "converged": true,
+      "seconds": 4.7
+    },
+    {
+      "set": "M4",
+      "dataset": "toniot",
+      "seed": 0,
+      "branches": [
+        "roberta",
+        "tcn",
+        "tabllm"
+      ],
+      "dim": 1568,
+      "probe_auc": 99.99741608613047,
+      "probe_f1": 99.58847736625515,
+      "norm_auc": 34.784684927169096,
+      "converged": true,
+      "seconds": 11.5
+    }
+  ]
+}
