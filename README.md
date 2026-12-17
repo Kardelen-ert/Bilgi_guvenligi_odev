@@ -343,12 +343,11 @@ python run_tabllm_experiments.py --dry-run                         # neyin koşa
 python run_tabllm_experiments.py --datasets toniot --exps M4 --seeds 0 1
 
 # 5) TabLLM katkısı (M4 vs M1 / M2 / M3, tohum eşleştirmeli) ve ana tablo
-python analyze_tabllm_contribution.py                                # M1'i results/<veri>/M1'den okur
-python analyze_tabllm_contribution.py --m1-dir results/_c_m1_rerun   # M1'i C'nin yeniden koşusundan okur
+python analyze_tabllm_contribution.py                                # M1'i results/<veri>/M1'den okur (resmî M1)
 python make_tables.py
 
-# 6) (İsteğe bağlı) M1'i gerçek fusion.py ile AYRI klasöre koş; results/<veri>/M1'e (B'nin dosyaları) dokunmaz
-python run_tabllm_experiments.py --exps M1 --out results/_c_m1_rerun
+# 6) M1'i gerçek fusion.py ile koş (resmî M1 sonuçları bu komutla üretildi)
+python run_tabllm_experiments.py --exps M1
 
 # 7) (İsteğe bağlı) Tanı: denetimli doğrusal probe + merkezden uzaklık AUC'si. Tabloya GİRMEZ.
 python diagnose_branches.py                                          # -> results/_tani/branch_diagnostics_c.json
@@ -372,7 +371,9 @@ python diagnose_branches.py                                          # -> result
 
 Kaynak: `results/<veri>/M{2,3,4}/seed{0..4}.json` (30 koşu; `fusion.py` + B'nin `pipeline/` hattı; `placeholder: false`). Ayrıntılı tablolar: [docs/tabllm_contribution.md](docs/tabllm_contribution.md) (`analyze_tabllm_contribution.py` üretir). Farklar **yüzde puanı (pp)** olarak, aynı tohumlar eşleştirilerek verilir.
 
-**M1 hakkında:** B'nin `b-m1` branch'indeki M1 dosyaları yedek füzyonla üretildiği için `placeholder: true` işaretli ve `make_tables.py` onları atlıyor. M4–M1 karşılaştırmasını aynı ortamda yapabilmek için M1, C tarafından `fusion.py` ile **ayrı** klasöre (`results/_c_m1_rerun/`) yeniden koşuldu; B'nin dosyalarına dokunulmadı. Aşağıdaki M1 satırı bu yeniden koşudur. B'nin kendi sayıları aynı düzeydedir (VeReMi F1 14,40 ± 1,19, AUC 63,96 ± 3,65; ToN-IoT F1 7,03 ± 4,10, AUC 64,32 ± 3,34) ve aynı sonuca götürür.
+**M1 hakkında:** Resmî M1 sonuçları (`results/<veri>/M1/`) `fusion.py` ve B'nin `pipeline/` hattıyla koşuldu (`placeholder: false`). B'nin ilk M1 dosyaları yedek füzyonla üretilmişti ve birleştirme sırasında bu koşuyla değiştirildi; koşu günlüğü `results/_logs/c_m1_runs.jsonl`.
+
+**Tekrar eden satırlar:** Satırların yaklaşık yarısı başka bir satırla birebir aynı (VeReMi %47, ToN-IoT %52); test satırlarının %37 (VeReMi) / %51'inin (ToN-IoT) aynısı train'de de var. Bu etiket sızıntısı değil ve "embedding'ler saldırı bilgisini taşıyor" sonucunu bozmuyor. Ancak ToN-IoT'taki "saldırılar merkeze daha yakın" bulgusu (uzaklık AUC 33,2) büyük ölçüde tekrar satırlardan geliyor; tekrarsız satırlarda değer 54,6. Train etiketleriyle eğitilen TCN'in sonuçları yorumlanırken de bu akılda tutulmalı.
 
 Test kümesi, 5 tohum ortalama ± std, **makale eşiği (μ + 2σ)**:
 
@@ -417,12 +418,12 @@ Eşleştirilmiş farklar (M4 eksi diğeri; parantez içi: M4'ün daha iyi olduğ
 
 - *Probe AUC*: füzyon çıktısı üzerinde train'de eğitilen lojistik regresyonun test AUC'si (**denetimli**; etiket kullanır). *Uzaklık AUC*: test satırının train merkezine uzaklığının (standartlaştırılmış uzayda L2 normu) saldırıyı ne kadar ayırdığı (etiketsiz skor).
 - TabLLM embedding'i saldırı bilgisini **taşıyor** (probe AUC 77,8 ve 99,98); yani `row_id` hizalaması ve embedding doğru, bilgi var. Sorun bilginin denetimsiz hat tarafından kullanılamaması.
-- TabLLM ve RoBERTa uzayında saldırılar merkezden uzak değil (VeReMi ≈ 50), ToN-IoT'ta ise merkeze normal satırlardan **daha yakın** (33–38). İzolasyon tabanlı bir dedektör "anomali = az ve farklı" varsayar; bu geometri o varsayıma ters ve ToN-IoT'taki 50 altı AUC ile tutarlı.
+- TabLLM ve RoBERTa uzayında saldırılar merkezden uzak değil (VeReMi ≈ 50), ToN-IoT'ta ise merkeze normal satırlardan **daha yakın** (33–38; tekrar satırlar çıkarılınca ≈ 55, yukarıdaki nota bakın). İzolasyon tabanlı bir dedektör "anomali = az ve farklı" varsayar; bu geometri o varsayıma ters ve ToN-IoT'taki 50 altı AUC ile tutarlı.
 - TCN'in 32 boyutu tek başına ayırt edici (uzaklık AUC 85–89), füzyonda 768'lik kollarla birleşince bu ölçü 54–57'ye (VeReMi) iniyor. **Olası açıklama (test edilmedi):** boyut başına z-score sonrası yüksek boyutlu kollar birleşik vektöre baskın geliyor; TabLLM eklemek TCN'in payını 32/800'den 32/1568'e düşürüyor. Bunu doğrulamak için kol bazında ağırlıklandırma deneyi gerekir; protokol değişikliği olacağı için yapılmadı, ekip kararına bırakıldı.
 
-**Maliyet:** TabLLM embedding çıkarımı tek seferlik; RTX 3050 (4 GB), batch 32: VeReMi 100.000 satır 32,8 dk (≈ 19,7 ms/satır), ToN-IoT 65.790 satır ≈ 41 dk (≈ 37 ms/satır). Hattın örnek başına çıkarım süresi (embedding hariç): VeReMi M1 0,51 ms → M4 1,18 ms; ToN-IoT M1 0,41 ms → M4 0,43 ms.
+**Maliyet:** TabLLM embedding çıkarımı tek seferlik; RTX 3050 (4 GB), batch 32: VeReMi 100.000 satır 32,8 dk (≈ 19,7 ms/satır), ToN-IoT 65.790 satır 37,0 dk (≈ 33,8 ms/satır). Hattın örnek başına çıkarım süresi (embedding hariç): VeReMi M1 0,51 ms → M4 1,18 ms; ToN-IoT M1 0,41 ms → M4 0,43 ms.
 
-**Tekrar üretilebilirlik:** VeReMi M2 seed4 aynı ortamda iki kez koşuldu; eşikler ve tüm metrikler bire bir aynı çıktı (yalnızca süre farklı). İlk koşu bilgisayar uykuya geçtiği için `fit_seconds` = 3657 sn ölçmüştü; depodaki dosya ikinci koşudur (512 sn).
+**Tekrar üretilebilirlik:** VeReMi M2 seed4 aynı ortamda iki kez koşuldu; eşikler ve tüm metrikler bire bir aynı çıktı (yalnızca süre farklı). İnceleme sırasında iki deney daha yeniden koşuldu: VeReMi M3 bire bir aynı; ToN-IoT M4'te eşikler aynı, 13.158 test satırından 1–2'si farklı sınıflandı (GPU kaynaklı küçük sayısal farklar). Yani sonuçlar **bire bir ya da birkaç satır farkla** tekrar üretilebilir; ortalamalar değişmez. İlk koşu bilgisayar uykuya geçtiği için `fit_seconds` = 3657 sn ölçmüştü; depodaki dosya ikinci koşudur (512 sn).
 
 ## 10. Sapmalar (makaleden farklı yaptıklarımız; bildiriye aynen girer)
 

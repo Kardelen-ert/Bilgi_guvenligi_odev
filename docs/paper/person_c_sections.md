@@ -7,10 +7,8 @@
 > still open and marked `citation-needed` in the list: the venue of [5] and the article number of [12].
 > Remove the notes when pasting into the Word template.
 > Result numbers come from `docs/tabllm_contribution.md` (5 seeds, test set). M2–M4 are the files in
-> `results/<dataset>/M{2,3,4}/`. The M1 numbers are Person C's same-environment re-run with `fusion.py`
-> (`results/_c_m1_rerun/`); if Person B re-runs M1 after the merge, replace them with B's final values
-> (B's committed M1, produced with the fallback fusion: F1 14.40 / AUC 63.96 on VeReMi, F1 7.03 /
-> AUC 64.32 on ToN-IoT, i.e. the same level and the same conclusion).
+> `results/<dataset>/M{2,3,4}/`. The M1 numbers are the official M1 run with `fusion.py`
+> (`results/<dataset>/M1/`); the earlier fallback-fusion M1 files were replaced during the merge.
 
 ---
 
@@ -151,7 +149,7 @@ Supporting points (use if space allows):
   54.6% for the M4 fusion. Confirming this would require a branch-weighting experiment, which we did not
   run because it would change the protocol.
 - **Cost.** TabLLM embeddings are extracted once per dataset: 32.8 min for 100,000 VeReMi rows
-  (≈ 19.7 ms/row) and ≈ 41 min for 65,790 ToN-IoT rows (≈ 37 ms/row) on an RTX 3050 Laptop GPU (4 GB).
+  (≈ 19.7 ms/row) and 37.0 min for 65,790 ToN-IoT rows (≈ 33.8 ms/row) on an RTX 3050 Laptop GPU (4 GB).
   Pipeline inference (embeddings excluded) takes 0.51 ms/sample for M1 and 1.18 ms/sample for M4 on
   VeReMi, and 0.41 vs. 0.43 ms/sample on ToN-IoT.
 - **Reproduction gap.** None of the four configurations approaches the F1 > 99% reported in [1]; the gap
