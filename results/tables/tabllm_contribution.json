@@ -1,6 +1,6 @@
 {
   "results_dir": "results",
-  "m1_dir": "results/_c_m1_rerun",
+  "m1_dir": "results",
   "datasets": {
     "veremi": {
       "n_seeds": {

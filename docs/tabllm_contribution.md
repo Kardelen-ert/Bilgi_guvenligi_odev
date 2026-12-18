@@ -4,7 +4,7 @@ Differences are M4 minus the other configuration in **percentage points (pp)**, 
 
 Metrics are the ones stored in the result JSON files (`eval/metrics.py`): accuracy, F1, recall, precision, FPR, macro-F1, ROC-AUC and the confusion-matrix counts. PR-AUC is not part of that schema and is therefore not reported.
 
-M2-M4 read from `results`; M1 read from `results/_c_m1_rerun`.
+M2-M4 read from `results`; M1 read from `results`.
 
 ## VeReMi
 
